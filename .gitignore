@@ -1,0 +1,9 @@
+# Generated Phase 1 artifacts (regenerable via tools/extract_story.py)
+data/beats.json
+data/chapters.json
+data/assets.json
+# Phase 2+ exported game media — never commit game assets
+assets/
+web/dist/
+__pycache__/
+*.pyc
