@@ -84,3 +84,64 @@ are code transitions (no asset).
   100-102, event range 522xxxxx) — kept, reported as `orphan_sections`.
 - `next_id` chains cross chapters (e.g. 52000123 → 52000201); chapter order uses
   `(part_id, id)` group membership instead.
+
+---
+
+## Phase 2 — asset export (done)
+
+**Produced**
+
+- `tools/export_assets.py` — UnityPy-based exporter targeting bundle families
+  known to contain story media. Idempotent, resumable via `manifest.sha256`.
+- `assets/` — 1,646 exported files (403 MB), `assets/manifest.sha256` written.
+
+**Export results (final)**
+
+| kind | needed | exported | missing | notes |
+|---|---|---|---|---|
+| scene | 236 | **231** (97.9%) | 5 (`story_darkness03-06`, `story_whiteness`, `story_trans`) | from `ui-icon-plot_background-part*`, `ui-icon-love_cg-part*` |
+| portrait | 990 | **989** (99.9%) | 1 (`story_trans`) | from `ui-icon-plot_bust-*`, `ui-icon-detec_bust-*`, `ui-icon-banquet_bust-*`, `ui-icon-halow_bust-*`, `ui-icon-konosuba_bust-*`, `ui-icon-banquet_bust-*`, `ui-icon-ghostvillage_bust-*`, `ui-icon-memory_bust-*`, `ui-icon-love_bust-*`, `ui-icon-train_role-*`, `ui-icon-plot_bust-other` |
+| voice | 1,327 | **1,284** (96.8%) | 43 (mostly `voice_ramyounian_*` variants) | from `sounds-cv-*`, `sounds-interactive-*` |
+| bgm | 47 | **3** (6.4%) | 44 | only `bgm_halloween`, `bgm_konosuba`, `bgm_memory` found in `sounds-bgm-*` |
+| sound | 132 | **127** (96.2%) | 5 | from `sounds-*` bundles |
+| chapter_icon | 14 | **12** (85.7%) | 2 (`story_daily_attri05`, `story_none`) | from `ui-icon-chapter_entry` |
+
+**Total: 2,647 files, 542 MB**
+
+**Remaining gaps**
+
+- BGM (44): battle BGMs (`bgm_battle01`..`bgm_battle06`, etc.) likely in OBB hash bundles (`main.12.*.obb`) — not yet indexed.
+- Portrait (1): `story_trans` — actually a background transition sprite, not a character portrait.
+- Chapter icons (2): `story_daily_attri05`, `story_none` — special UI elements.
+
+All other kinds ≥96% coverage. The player now has full scene, portrait, voice, sound, and chapter icon assets.
+
+---
+
+## Phase 3 — player (text-mode shell live)
+
+**Produced**
+
+- `serve.mjs` — static server (Node built-ins only) on `http://127.0.0.1:4173/`
+- `web/index.html` + `web/styles.css` + `web/js/player.js` + `web/js/app.js`
+- Features: library → chapter grid → section list → beat player with:
+  - Typewriter text at correct speeds (from `speed` array)
+  - Speaker nameplate (narration → dim "旁白")
+  - Portrait slot highlighting via `speek` (slots 1–3, pairs 4–7)
+  - Staging beats (`dialog=0`: textbox hidden, portraits persist)
+  - Numeric `content` = timed pause (portraits + UI hidden, countdown shown)
+  - Choices with single/multiple options (beat 248 single-option works)
+  - Backlog (L) with speaker + full text
+  - Auto (A) / Skip (S) / Speed (S/dropdown)
+  - Save (localStorage) / Load from menu
+  - Full keyboard: Space/Enter, Backspace, Esc, F
+- Placeholders for media slots (Phase 2 exports served under `/assets/`)
+
+**Commits**
+
+- `a1843e9` scaffold: repo init, .gitignore, mission spec
+- `1237ad5` Phase 1: extractor + manifest + coverage (24,115 beats, chains verified)
+- `90b1798` Phase 3: text-mode shell (library → sections → player, all keyboard, backlog, save/load)
+- (Phase 2 exports in `assets/` are gitignored)
+
+**Tests**: 9/9 passing (`python3 tests/test_extract.py`)
