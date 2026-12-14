@@ -1,0 +1,86 @@
+# PROGRESS
+
+## Phase 1 — extractor + manifest (done)
+
+**Produced**
+
+- `tools/extract_story.py` — dependency-free extractor: recursive-descent Lua
+  table parser + beat/chapter/section/effect parsing, chain resolution, asset
+  grouping, disk-presence report. `python3 tools/extract_story.py`
+  (`--config-dir`, `--out`, `--asset-root`).
+- `data/beats.json` — 24,115 distinct beats (every field verbatim + `_source`).
+- `data/chapters.json` — 27 chapters, 1,390 sections, resolved beat chains
+  (pre-battle `story_id` + post-battle `story_id2`), plus `extra_stories`
+  (165 intimacy flows, 4 interactive flows) and orphan/shared bookkeeping.
+- `data/assets.json` — 2,892 unique assets by kind: scene 236, portrait 990,
+  voice 1327, bgm 47, effect 46, sound 132, chapter_icon 14.
+- `data/coverage.md` — per-kind totals, presence levels, missing lists.
+- `tests/test_extract.py` — 9 tests, all passing via `python3 tests/test_extract.py`
+  (pytest is not installed in this environment; the file is pytest-compatible).
+- `NOTES.md` — client-derived semantics (with `uistory.lua` line refs) and
+  data quirks with beat-id evidence.
+
+**Acceptance numbers (vs PROMPT.md, tolerance ±0.1%)**
+
+| metric | parsed | expected | status |
+|---|---|---|---|
+| beats | 24,115 | 24,118 | PASS (−3: duplicate ids 101711034/35/36 collapse per Lua last-wins) |
+| text beats | 22,970 | 22,973 | PASS (same −3) |
+| numeric wait beats | 1,061 | 1,061 | PASS |
+| dialog = 0 staging | 835 | 835 | PASS |
+| beats with lihui | 19,696 | 19,696 | PASS |
+| beats with voice | 6,354 | 6,354 | PASS |
+| beats with scene_effect | 2,519 | 2,519 | PASS |
+
+Chain integrity: 244 sections with story chains; 0 dangling `next` targets;
+0 structural cycles — the only two cycles are by-design choice loops (beat 888
+branch 621→624→888 and beat 2092 branch 2093→2095→2092, each with an escaping
+branch); 382 branch edges from 240 `choices` beats. Chains resolve for
+chapters, sections, intimacy and interactive flows.
+
+**Coverage (disk presence, filename-level)**
+
+| kind | unique | refs | exact | container | builtin | family | missing |
+|---|---|---|---|---|---|---|---|
+| scene | 236 | 2,382 | 0 | 0 | 0 | 236 | 0 |
+| portrait | 990 | 30,342 | 0 | 0 | 0 | 990 | 0 |
+| voice | 1,327 | 6,354 | 0 | 0 | 0 | 1,327 | 0 |
+| bgm | 47 | 1,075 | 0 | 0 | 0 | 47 | 0 |
+| effect | 46 | 2,579 | 0 | 24 | 12 | 10 | 0 |
+| sound | 132 | 698 | 0 | 0 | 0 | 132 | 0 |
+| chapter_icon | 14 | 15 | 0 | 0 | 0 | 14 | 0 |
+
+`family` = the bundle family exists (`scene-*`, `roles-*`, `sounds-*`) but
+sprites/clips are only named *inside* the packages — per-asset existence is
+Phase 2's job (UnityPy bundle scan). No referenced kind is entirely absent from
+disk. 24 effect prefab names matched container bundles directly; 12 effect ids
+are code transitions (no asset).
+
+**Missing / open**
+
+- Per-asset export and `assets/manifest.sha256` — Phase 2. Story media not yet
+  located inside bundles: all 993 portrait sprites, 236 scenes, 1,354 audio
+  names (`voice`/`bgm`/`sound`) are pending the bundle scan.
+- Node runtime is v18.19.1, spec asks 20+ (`serve.mjs` needs only built-ins;
+  flag if a newer Node should be installed before Phase 3).
+
+**Decisions needed**
+
+- None blocking Phase 2. Confirm the Phase 2 asset root set: bundle trees
+  indexed here (`ReZero_Port_Assets/Assets`, Infinity `StreamingAssets`,
+  `build_assets`) plus OBB `main.12.*.obb` hash bundles as the fallback source.
+- Branching (`choices`) is not in the PROMPT.md schema; chains are resolved as
+  DAGs and the player will present branch buttons. OK to confirm in Phase 3.
+
+**Counts reconciliation**
+
+- File entries 8,482 + 10,831 + 4,805 = 24,118; distinct ids 24,115 after
+  `data_story2.lua` duplicate-id collapse (3 ids).
+- 10,156 section-unreachable beats: 10,121 explained by intimacy (10,347 beats
+  across 165 flows) + interactive (85 beats, 4 flows) story ids; 35 are the
+  name-input tutorial range (1..96 incl. 98001-98006; beat 98015 ends its
+  chain).
+- 751 sections carry a `chapter_id` absent from `data_chapter` (legacy ids
+  100-102, event range 522xxxxx) — kept, reported as `orphan_sections`.
+- `next_id` chains cross chapters (e.g. 52000123 → 52000201); chapter order uses
+  `(part_id, id)` group membership instead.

@@ -1,7 +1,8 @@
 # Generated Phase 1 artifacts (regenerable via tools/extract_story.py)
+# beats.json (~7 MB) and chapters.json (~1.2 MB) are large blobs: ignored.
+# assets.json (~0.3 MB) and coverage.md are committed as the manifest/report.
 data/beats.json
 data/chapters.json
-data/assets.json
 # Phase 2+ exported game media — never commit game assets
 assets/
 web/dist/
