@@ -127,35 +127,149 @@ function playChain(chain, fromBeat) {
   updateAutoSkipButtons();
 }
 
+// Asset URL helpers
+function assetUrl(kind, name) {
+  if (!name) return "";
+  const base = "/assets";
+  if (kind === "portrait") return `${base}/portrait/${encodeURIComponent(name)}%230.png`;
+  if (kind === "scene") return `${base}/scene/${encodeURIComponent(name)}.png`;
+  if (kind === "voice") return `${base}/voice/${encodeURIComponent(name)}.ogg`;
+  if (kind === "bgm") return `${base}/bgm/${encodeURIComponent(name)}.ogg`;
+  if (kind === "sound") return `${base}/sound/${encodeURIComponent(name)}.ogg`;
+  if (kind === "chapter_icon") return `${base}/chapter_icon/${encodeURIComponent(name)}.png`;
+  return "";
+}
+
 // DOM adapter for the engine
 function viewAdapter() {
+  let currentBg = null;
+  let bgFadeTimer = null;
+
   return {
     onBeat(b) {
-      $("#bg-name").textContent = b.sceneShown ? `${b.sceneShown} (Phase 2)` : "scene persists";
-      const bgEl = $("#bg");
-      bgEl.style.opacity = b.scene ? 0.35 : 1;
-      requestAnimationFrame(() => { bgEl.style.opacity = 1; });
+      // --- Background with crossfade ---
+      if (b.scene) {
+        const nextUrl = assetUrl("scene", b.scene);
+        const bgImg = $("#bg-img");
+        const bgImgNext = $("#bg-img-next");
+        
+        if (bgImg.src && bgImg.src !== nextUrl) {
+          // Crossfade: show next behind current, fade in
+          bgImgNext.src = nextUrl;
+          bgImgNext.style.display = "block";
+          bgImgNext.style.opacity = "0";
+          
+          clearTimeout(bgFadeTimer);
+          bgFadeTimer = setTimeout(() => {
+            bgImgNext.style.transition = "opacity 0.6s ease";
+            bgImgNext.style.opacity = "1";
+            bgFadeTimer = setTimeout(() => {
+              bgImg.src = bgImgNext.src;
+              bgImg.style.display = "block";
+              bgImgNext.style.display = "none";
+              bgImgNext.style.opacity = "0";
+              bgImgNext.style.transition = "";
+              currentBg = b.scene;
+            }, 600);
+          }, 50);
+        } else if (!bgImg.src) {
+          // First load
+          bgImg.src = nextUrl;
+          bgImg.style.display = "block";
+          currentBg = b.scene;
+        }
+      }
 
+      // --- Portraits ---
       const hilight = b.speek ? (SPEAK_HILIGHT[b.speek] ?? []) : [];
       $$("#portraits .slot").forEach((slot, i) => {
         const name = b.lihui[i] ?? null;
+        const img = slot.querySelector(".portrait-img");
         slot.classList.toggle("on", !!name);
         slot.classList.toggle("dim", !!name && !hilight.includes(i + 1));
         slot.classList.toggle("speaking", !!name && hilight.includes(i + 1));
-        slot.querySelector(".asset-tag").textContent = name ? `${name} #0` : "";
+        
+        if (name) {
+          img.src = assetUrl("portrait", name);
+          img.style.display = "block";
+        } else {
+          img.src = "";
+          img.style.display = "none";
+        }
       });
 
+      // --- Effects (placeholder for now) ---
       $("#effects").innerHTML = b.effects.length
         ? `<span class="asset-tag">fx ${b.effects.join(" · ")}</span>` : "";
 
+      // --- Text box ---
       const box = $("#textbox");
       box.classList.toggle("hidden", b.isWait || b.dialog === 0);
       box.classList.toggle("staging", !b.isWait && b.dialog === 0);
       $("#wait-indicator").classList.toggle("hidden", !b.isWait);
       $("#choices").classList.add("hidden");
 
-      tag("#tag-voice", b.voice);
-      tag("#tag-bgm", b.musicShown);
+      // --- Voice ---
+      const voiceAudio = $("#voice-audio");
+      if (b.voice) {
+        voiceAudio.src = assetUrl("voice", b.voice);
+        voiceAudio.play().catch(() => {}); // ignore autoplay policy
+        tag("#tag-voice", b.voice);
+      } else {
+        voiceAudio.pause();
+        voiceAudio.src = "";
+        tag("#tag-voice", null);
+      }
+
+      // --- BGM with crossfade ---
+      const bgmAudio = $("#bgm-audio");
+      if (b.music) {
+        if (bgmAudio.src !== assetUrl("bgm", b.music)) {
+          const nextBgm = assetUrl("bgm", b.music);
+          if (bgmAudio.src) {
+            // Crossfade BGM
+            bgmAudio.volume = 1;
+            const fadeOut = setInterval(() => {
+              bgmAudio.volume = Math.max(0, bgmAudio.volume - 0.1);
+              if (bgmAudio.volume <= 0) {
+                clearInterval(fadeOut);
+                bgmAudio.src = nextBgm;
+                bgmAudio.volume = 0;
+                bgmAudio.play().catch(() => {});
+                const fadeIn = setInterval(() => {
+                  bgmAudio.volume = Math.min(1, bgmAudio.volume + 0.05);
+                  if (bgmAudio.volume >= 1) clearInterval(fadeIn);
+                }, 100);
+              }
+            }, 100);
+          } else {
+            bgmAudio.src = nextBgm;
+            bgmAudio.volume = 1;
+            bgmAudio.play().catch(() => {});
+          }
+        }
+        tag("#tag-bgm", b.music);
+      } else if (b.musicShown) {
+        // BGM persists, just show tag
+        tag("#tag-bgm", b.musicShown);
+      } else {
+        tag("#tag-bgm", null);
+      }
+
+      // --- Sound effects ---
+      if (b.sound && Array.isArray(b.sound)) {
+        b.sound.forEach(snd => {
+          if (!snd || snd === "*" || snd === "#") return;
+          const clean = snd.replace(/^[@#]/, "");
+          if (clean) {
+            const se = $("#sound-audio");
+            se.src = assetUrl("sound", clean);
+            se.volume = 0.8;
+            se.play().catch(() => {});
+          }
+        });
+      }
+
       $("#beat-label").textContent = b.label;
     },
     onLineStart() { $("#dialogue").textContent = ""; },
@@ -211,8 +325,11 @@ function viewAdapter() {
 
 function tag(sel, value) {
   const el = $(sel);
-  if (value) { el.classList.remove("hidden"); el.querySelector("i").textContent = value; }
-  else el.classList.add("hidden");
+  if (value) { 
+    el.classList.remove("hidden"); 
+    const i = el.querySelector("i");
+    if (i) i.textContent = value;
+  } else el.classList.add("hidden");
 }
 
 function renderRich(text) {
