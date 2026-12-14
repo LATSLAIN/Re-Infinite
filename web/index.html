@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Re:Zero INFINITY — Story Viewer</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ library: books -> chapters ============ -->
+  <section id="view-library" class="view">
+    <header class="topbar">
+      <h1>Re:Zero <span>INFINITY</span> — 劇情查看器</h1>
+      <div class="hint">Phase 3 text-mode shell · media slots await Phase 2 exports</div>
+    </header>
+    <div id="books"></div>
+  </section>
+
+  <!-- ============ section list ============ -->
+  <section id="view-sections" class="view hidden">
+    <header class="topbar">
+      <button class="back" data-back>← 章節</button>
+      <h1 id="sections-title"></h1>
+    </header>
+    <ol id="section-list"></ol>
+  </section>
+
+  <!-- ============ player ============ -->
+  <section id="view-player" class="view hidden">
+    <div id="stage">
+      <div id="bg" class="layer"><span id="bg-name" class="asset-tag"></span></div>
+      <div id="effects" class="layer"></div>
+      <div id="portraits">
+        <div class="slot" data-slot="1"><span class="asset-tag"></span><em class="speaker-mark">話</em></div>
+        <div class="slot" data-slot="2"><span class="asset-tag"></span><em class="speaker-mark">話</em></div>
+        <div class="slot" data-slot="3"><span class="asset-tag"></span><em class="speaker-mark">話</em></div>
+      </div>
+      <div id="choices" class="hidden"></div>
+      <div id="textbox" class="hidden">
+        <div id="nameplate"></div>
+        <div id="dialogue"></div>
+        <div id="next-mark">▼</div>
+      </div>
+      <div id="wait-indicator" class="hidden">…</div>
+      <div id="media-tags">
+        <span id="tag-voice" class="hidden">♪ <i></i></span>
+        <span id="tag-bgm" class="hidden">♫ <i></i></span>
+      </div>
+      <div id="toast" class="hidden"></div>
+    </div>
+
+    <div id="controls">
+      <button id="btn-back" title="Esc">☰</button>
+      <button id="btn-auto" title="A">AUTO</button>
+      <button id="btn-skip" title="SKIP">SKIP</button>
+      <button id="btn-log" title="L">LOG</button>
+      <button id="btn-save" title="save">SAVE</button>
+      <button id="btn-load" title="load">LOAD</button>
+      <small id="beat-label"></small>
+    </div>
+  </section>
+
+  <!-- ============ overlays ============ -->
+  <div id="backlog" class="overlay hidden">
+    <div class="panel">
+      <header><h2> Backlog</h2><button data-close-backlog>✕</button></header>
+      <div id="backlog-list"></div>
+    </div>
+  </div>
+
+  <div id="menu" class="overlay hidden">
+    <div class="panel">
+      <header><h2>Menu</h2><button data-close-menu>✕</button></header>
+      <div class="menu-rows">
+        <label>Typewriter speed
+          <select id="speed-select">
+            <option value="1">×1</option>
+            <option value="2">×2</option>
+            <option value="4">×4</option>
+            <option value="999">instant</option>
+          </select>
+        </label>
+        <button id="menu-load">Load save</button>
+        <button id="menu-save">Save now</button>
+        <button id="menu-library">Back to library</button>
+      </div>
+      <p class="hint">Space/Enter advance · Backspace back · A auto · S skip · L log · F fullscreen · Esc menu</p>
+    </div>
+  </div>
+
+</div>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

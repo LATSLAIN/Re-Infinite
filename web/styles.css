@@ -1,0 +1,97 @@
+/* Phase 3 text-mode shell: VN stage, 16:9, placeholder media slots. */
+:root {
+  --bg: #0b0d12;
+  --panel: #151a24;
+  --line: #2a3242;
+  --text: #e8ecf3;
+  --dim: #8b95a7;
+  --accent: #7dd3fc;
+  --narration: #c9d2e0;
+  --box: rgba(10, 13, 20, 0.82);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font: 15px/1.6 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+#app { height: 100%; }
+.hidden { display: none !important; }
+.view { height: 100%; overflow: auto; }
+button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+
+/* ---------- library ---------- */
+.topbar { display: flex; align-items: baseline; gap: 16px; padding: 18px 28px;
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; }
+.topbar h1 { font-size: 20px; margin: 0; }
+.topbar h1 span { color: var(--dim); font-weight: 400; }
+.topbar .hint { color: var(--dim); font-size: 12px; }
+#books { padding: 20px 28px 60px; display: grid; gap: 26px; }
+.book h2 { font-size: 15px; color: var(--dim); margin: 0 0 10px; letter-spacing: .12em; }
+.chapter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.chapter-card { text-align: left; padding: 14px; line-height: 1.4; }
+.chapter-card small { display: block; color: var(--dim); margin-top: 6px; }
+
+/* ---------- section list ---------- */
+#section-list { list-style: none; margin: 0; padding: 16px 28px 60px; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.section-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.section-row small { color: var(--dim); white-space: nowrap; }
+.section-row.no-story { opacity: .45; }
+
+/* ---------- player ---------- */
+#view-player { display: flex; flex-direction: column; height: 100%; background: #000; }
+#stage { position: relative; flex: 1; margin: 12px auto 0; width: min(100%, calc((100vh - 150px) * 16 / 9));
+  aspect-ratio: 16 / 9; background: radial-gradient(ellipse at 50% 40%, #1a2233, #05070b 80%);
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden; user-select: none; }
+.layer { position: absolute; inset: 0; }
+#bg { display: grid; place-items: center; transition: opacity .6s ease; }
+#bg-name { color: var(--dim); font-size: 13px; border: 1px dashed var(--line); padding: 10px 16px; border-radius: 8px; }
+#portraits { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; padding: 0 6%; }
+.slot { height: 72%; display: flex; align-items: flex-end; justify-content: center; opacity: 0;
+  transform: translateY(14px); transition: opacity .45s ease, transform .45s ease, filter .45s ease; }
+.slot.on { opacity: 1; transform: none; }
+.slot.dim { filter: brightness(.42) saturate(.5); }
+.slot .asset-tag { border: 1px dashed var(--line); color: var(--dim); font-size: 12px;
+  padding: 26px 10px; border-radius: 10px; background: rgba(255,255,255,.02); }
+.speaker-mark { display: none; font-style: normal; font-size: 11px; color: #06121d; background: var(--accent);
+  border-radius: 999px; padding: 2px 8px; margin-bottom: 8px; }
+.slot.speaking .speaker-mark { display: inline-block; }
+
+#textbox { position: absolute; left: 4%; right: 4%; bottom: 3%; background: var(--box);
+  border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px 22px; backdrop-filter: blur(3px);
+  cursor: pointer; min-height: 27%; }
+#textbox.staging { border-style: dashed; opacity: .96; }
+#nameplate { position: absolute; top: -14px; left: 18px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 999px; padding: 3px 16px; font-size: 14px; color: var(--accent); }
+#nameplate.narration { color: var(--dim); }
+#dialogue { white-space: pre-wrap; font-size: 19px; line-height: 1.75; color: var(--narration); min-height: 3.4em; }
+#dialogue .mono { color: var(--dim); font-style: italic; }
+#next-mark { position: absolute; right: 16px; bottom: 8px; color: var(--dim); animation: bob 1s infinite; }
+@keyframes bob { 50% { transform: translateY(4px); } }
+
+#choices { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; background: rgba(3,5,9,.55); }
+#choices button { min-width: 320px; font-size: 17px; padding: 14px 22px; }
+#choices .lead { text-align: center; color: var(--dim); margin-bottom: 4px; }
+
+#wait-indicator { position: absolute; left: 50%; top: 46%; transform: translateX(-50%); color: var(--dim); font-size: 28px; }
+#media-tags { position: absolute; right: 12px; top: 12px; display: grid; gap: 6px; font-size: 12px; color: var(--dim); }
+#media-tags span { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: var(--box); }
+#toast { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); background: var(--panel);
+  border: 1px solid var(--accent); border-radius: 8px; padding: 6px 14px; font-size: 13px; }
+
+#controls { display: flex; gap: 8px; align-items: center; padding: 10px 16px; }
+#controls button.on { border-color: var(--accent); color: var(--accent); }
+#beat-label { margin-left: auto; color: var(--dim); }
+
+/* ---------- overlays ---------- */
+.overlay { position: fixed; inset: 0; background: rgba(4,6,10,.7); display: grid; place-items: center; z-index: 20; }
+.panel { width: min(720px, 92vw); max-height: 82vh; overflow: auto; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; }
+.panel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.panel h2 { margin: 0; font-size: 17px; }
+#backlog-list { display: grid; gap: 10px; }
+#backlog-list .entry { border-left: 3px solid var(--line); padding-left: 12px; }
+#backlog-list .entry b { color: var(--accent); }
+.menu-rows { display: grid; gap: 10px; max-width: 320px; }
+.menu-rows label { display: flex; justify-content: space-between; gap: 10px; align-items: center; color: var(--dim); }
+select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
