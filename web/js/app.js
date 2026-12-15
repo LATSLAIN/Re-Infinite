@@ -24,26 +24,44 @@ let session = null;   // {kind:'section'|'extra', group?, id}
 let currentLang = "zh";  // "zh" | "en" | "jp"
 
 // ---------------------------------------------------------------- data boot
+
 async function boot() {
-  const [beats, chapters, assets, i18nData] = await Promise.all([
-    store.json("/data/beats.json"),
-    store.json("/data/chapters.json"),
-    store.json("/data/assets.json"),
-    store.json("/data/i18n/en.json").catch(() => ({})),
-  ]);
-  data = { beats, chapters, assets };
-  i18n = i18nData;
-  renderLibrary();
-  currentLang = localStorage.getItem("re0-story/lang") || "zh";
-  updateLangUI();
-  const save = store.load();
-  if (save?.session) toast(`存檔已找到：${save.session.id}（選單 LOAD 讀取）`);
+  try {
+    console.log("[boot] loading data...");
+    const [beats, chapters, assets, i18nData] = await Promise.all([
+      store.json("/data/beats.json"),
+      store.json("/data/chapters.json"),
+      store.json("/data/assets.json"),
+      store.json("/data/i18n/en.json").catch(() => ({})),
+    ]);
+    console.log("[boot] data loaded:", { beats: Object.keys(beats).length, chapters: Object.keys(chapters.chapters || {}).length });
+    data = { beats, chapters, assets };
+    i18n = i18nData;
+    console.log("[boot] calling renderLibrary...");
+    renderLibrary();
+    console.log("[boot] renderLibrary done");
+    // Visual confirmation
+    document.title = "Re:Zero INFINITY — Loaded";
+    currentLang = localStorage.getItem("re0-story/lang") || "zh";
+    updateLangUI();
+    const save = store.load();
+    if (save?.session) toast(`存檔已找到: ${save.session.id} (選單 LOAD 讀取)`);
+  } catch (err) {
+    console.error("[boot] ERROR:", err);
+    document.body.innerHTML = `<pre style="color:#f88;padding:20px">Boot error:\n${err.message}\n\n${err.stack}</pre>`;
+  }
 }
 
 // ---------------------------------------------------------------- library
 function renderLibrary() {
   const books = $("#books");
   books.innerHTML = "";
+  
+  if (!data?.chapters?.books) {
+    books.innerHTML = '<div style="color:red;padding:20px">ERROR: No chapters data!</div>';
+    return;
+  }
+  
   for (const [bookId, chapterIds] of Object.entries(data.chapters.books ?? {})) {
     const book = document.createElement("div");
     book.className = "book";
@@ -52,6 +70,10 @@ function renderLibrary() {
     grid.className = "chapter-grid";
     for (const cid of chapterIds) {
       const ch = data.chapters.chapters[cid];
+      if (!ch) {
+        console.warn("[renderLibrary] missing chapter:", cid);
+        continue;
+      }
       const btn = document.createElement("button");
       btn.className = "chapter-card";
       btn.innerHTML = `<b>${esc(ch.chapter_text ?? cid)}</b>
@@ -153,6 +175,8 @@ function viewAdapter() {
   let prevLihui = [null, null, null];
 
   return {
+    _currentBeatId: null,
+    _currentBeatLines: null,
     onBeat(b) {
       // --- Background with crossfade ---
       if (b.scene) {
@@ -192,7 +216,7 @@ function viewAdapter() {
       $$("#portraits .slot").forEach((slot, i) => {
         const name = b.lihui[i] ?? null;
         const img = slot.querySelector(".portrait-img");
-        const prevName = this.prevLihui?.[i] ?? null;
+        const prevName = prevLihui?.[i] ?? null;
         
         slot.classList.toggle("on", !!name);
         slot.classList.toggle("dim", !!name && !hilight.includes(i + 1));
@@ -395,6 +419,8 @@ function viewAdapter() {
       }
 
       $("#beat-label").textContent = b.label;
+      this._currentBeatId = b.id;
+      this._currentBeatLines = b.lines;
     },
     onLineStart() { $("#dialogue").textContent = ""; },
     onTextProgress(part) { $("#dialogue").textContent = part; },
@@ -402,7 +428,9 @@ function viewAdapter() {
       if (!last) return;
       const box = $("#dialogue");
       box.innerHTML = "";
-      box.appendChild(renderRichTranslated(b.id, b.lines.length - 1, text));
+      const beatId = this._currentBeatId;
+      const lines = this._currentBeatLines || [];
+      box.appendChild(renderRichTranslated(beatId, lines.length - 1, text));
     },
     onTextStart() { $("#next-mark").style.visibility = "hidden"; },
     onTextDone() { $("#next-mark").style.visibility = "visible"; },
@@ -410,7 +438,7 @@ function viewAdapter() {
       const box = $("#textbox");
       box.classList.remove("hidden");
       $("#next-mark").style.visibility = "visible";
-      const msg = getTranslatedLine(id, 0, `（無台詞 · beat ${id}）`);
+      const msg = getTranslatedLine(id, 0, `(無台詞 · beat ${id})`);
       $("#dialogue").innerHTML = `<span class="mono">${esc(msg)}</span>`;
     },
     onWait(seconds) {
@@ -552,8 +580,8 @@ function updateLangUI() {
   });
 }
 
-const ESC_MAP = { "&": "&amp;", "<": "<lt;", ">": ">gt;", '"': ""quot;" };
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ESC_MAP[c]); }
+const ESC_MAP = new Map([[38, String.fromCharCode(38)+String.fromCharCode(97)+"mp;"],[60,String.fromCharCode(60)+"lt;"],[62,String.fromCharCode(62)+"gt;"],[34,String.fromCharCode(34)+"quot;"]]);
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ESC_MAP.get(c.charCodeAt(0)) ?? c); }
 
 function saveGame() {
   if (!player || !session) return toast("no active session");

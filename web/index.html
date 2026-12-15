@@ -15,7 +15,7 @@
       <h1>Re:Zero <span>INFINITY</span> — 劇情查看器</h1>
       <div class="hint">Assets loaded from Phase 2 exports</div>
     </header>
-    <div id="books"></div>
+    <div id="books">Loading chapters...</div>
   </section>
 
   <!-- ============ section list ============ -->
@@ -30,14 +30,12 @@
   <!-- ============ player ============ -->
   <section id="view-player" class="view hidden">
     <div id="stage">
-      <!-- Background layer with crossfade support -->
       <div id="bg" class="layer">
         <img id="bg-img" class="bg-image" src="" alt="" style="display:none;">
         <img id="bg-img-next" class="bg-image" src="" alt="" style="display:none; opacity:0;">
       </div>
       <div id="effects" class="layer"></div>
       
-      <!-- Portrait slots (3) -->
       <div id="portraits">
         <div class="slot" data-slot="1">
           <img class="portrait-img" src="" alt="" style="display:none;">
@@ -53,20 +51,16 @@
         </div>
       </div>
       
-      <!-- Choices overlay -->
       <div id="choices" class="hidden"></div>
       
-      <!-- Text box -->
       <div id="textbox" class="hidden">
         <div id="nameplate"></div>
         <div id="dialogue"></div>
         <div id="next-mark">▼</div>
       </div>
       
-      <!-- Wait indicator for numeric content pauses -->
       <div id="wait-indicator" class="hidden">…</div>
       
-      <!-- Media status (voice/BGM playing) -->
       <div id="media-tags">
         <span id="tag-voice" class="hidden">♪ <i></i></span>
         <span id="tag-bgm" class="hidden">♫ <i></i></span>
@@ -85,7 +79,6 @@
     </div>
   </section>
 
-  <!-- ============ overlays ============ -->
   <div id="backlog" class="overlay hidden">
     <div class="panel">
       <header><h2> Backlog</h2><button data-close-backlog>✕</button></header>
@@ -120,7 +113,6 @@
     </div>
   </div>
 
-  <!-- Audio elements (hidden) -->
   <audio id="bgm-audio" loop preload="auto"></audio>
   <audio id="voice-audio" preload="auto"></audio>
   <audio id="sound-audio" preload="auto"></audio>
