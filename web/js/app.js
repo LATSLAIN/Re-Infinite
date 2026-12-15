@@ -54,6 +54,29 @@ async function boot() {
       playChain(data.chapters.sections[linkSection].chains.story.order,
                 data.chapters.sections[linkSection].chains.story.order[0]);
       // ?fast=N: debug aid — advance N beats instantly (screenshot testing)
+      // ?selftest=1: run a few beats and dump diagnostics to the page
+      if (params.get("selftest") === "1") {
+        player.speedIdx = 3;
+        for (let i = 0; i < 6; i++) {
+          if (player.state === "typing") player.finishLine();
+          else player.advance();
+        }
+        const slots = [...document.querySelectorAll("#portraits .slot")].map(s => {
+          const img = s.querySelector(".portrait-img");
+          return `${img ? (img.src || "-") : "no-img"} [${img ? img.style.display : "?"}]`;
+        }).join("<br>");
+        const rep = document.createElement("div");
+        rep.style.cssText = "position:fixed;inset:20px;z-index:999;background:#000ddf;color:#fff;padding:20px;overflow:auto;font:13px monospace;";
+        rep.innerHTML = `<h3>SELFTEST</h3>
+          <div>UA: ${navigator.userAgent}</div>
+          <div>lang: ${currentLang} | localStorage: ${Object.keys(localStorage).join(",") || "(empty)"}</div>
+          <div>player state: ${player.state} | beat: ${player.beat?.id} | uiHidden: ${uiHidden}</div>
+          <div>dialogue: ${JSON.stringify(($("#dialogue").textContent || "").slice(0, 80))}</div>
+          <div>dialogue children: ${$("#dialogue").children.length} | textbox hidden: ${$("#textbox").classList.contains("hidden")} force-hidden: ${$("#textbox").classList.contains("force-hidden")}</div>
+          <div>nameplate: ${JSON.stringify($("#nameplate").textContent)}</div>
+          <div>slots:<br>${slots}</div>`;
+        document.body.appendChild(rep);
+      }
       const fast = Number(params.get("fast") ?? 0);
       if (fast > 0 && player) {
         player.speedIdx = 3;
