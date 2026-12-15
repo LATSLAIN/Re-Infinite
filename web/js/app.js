@@ -150,6 +150,7 @@ function assetUrl(kind, name) {
 function viewAdapter() {
   let currentBg = null;
   let bgFadeTimer = null;
+  let prevLihui = [null, null, null];
 
   return {
     onBeat(b) {
@@ -186,11 +187,13 @@ function viewAdapter() {
         }
       }
 
-      // --- Portraits ---
+      // --- Portraits with enter/exit transitions ---
       const hilight = b.speek ? (SPEAK_HILIGHT[b.speek] ?? []) : [];
       $$("#portraits .slot").forEach((slot, i) => {
         const name = b.lihui[i] ?? null;
         const img = slot.querySelector(".portrait-img");
+        const prevName = this.prevLihui?.[i] ?? null;
+        
         slot.classList.toggle("on", !!name);
         slot.classList.toggle("dim", !!name && !hilight.includes(i + 1));
         slot.classList.toggle("speaking", !!name && hilight.includes(i + 1));
@@ -198,15 +201,130 @@ function viewAdapter() {
         if (name) {
           img.src = assetUrl("portrait", name);
           img.style.display = "block";
+          
+          // Portrait enter/exit transitions based on lihui_effect
+          const effect = b.lihui_effect?.[i];
+          if (effect && Array.isArray(effect) && effect[0] !== undefined) {
+            const [kind, time = 0.5, delay = 0] = effect;
+            const ms = (time * 1000) || 500;
+            const delayMs = (delay * 1000) || 0;
+            
+            // Reset transition state
+            slot.style.transition = "";
+            slot.style.transform = "";
+            slot.style.opacity = "";
+            img.style.transition = "";
+            img.style.transform = "";
+            img.style.opacity = "";
+            
+            // Apply transition based on kind (matches client lihui_effect kinds)
+            setTimeout(() => {
+              slot.style.transition = `transform ${ms}ms ease, opacity ${ms}ms ease`;
+              img.style.transition = `transform ${ms}ms ease, opacity ${ms}ms ease`;
+              
+              switch (kind) {
+                case 0: // Crossfade (uses previous portrait)
+                  if (prevName) {
+                    img.style.opacity = "0";
+                    setTimeout(() => { img.style.opacity = "1"; }, 50);
+                  }
+                  break;
+                case 1: // Slide in from left
+                  slot.style.transform = "translateX(-100%)";
+                  setTimeout(() => { slot.style.transform = "translateX(0)"; }, 50);
+                  break;
+                case 2: // Slide in from right
+                  slot.style.transform = "translateX(100%)";
+                  setTimeout(() => { slot.style.transform = "translateX(0)"; }, 50);
+                  break;
+                case 3: // Slide out left
+                  slot.style.transform = "translateX(0)";
+                  setTimeout(() => { slot.style.transform = "translateX(-100%)"; }, 50);
+                  break;
+                case 4: // Slide out right
+                  slot.style.transform = "translateX(0)";
+                  setTimeout(() => { slot.style.transform = "translateX(100%)"; }, 50);
+                  break;
+                case 5: // Slide in from top
+                  slot.style.transform = "translateY(-100%)";
+                  setTimeout(() => { slot.style.transform = "translateY(0)"; }, 50);
+                  break;
+                case 6: // Slide in from bottom
+                  slot.style.transform = "translateY(100%)";
+                  setTimeout(() => { slot.style.transform = "translateY(0)"; }, 50);
+                  break;
+                case 7: // Slide out top
+                  slot.style.transform = "translateY(0)";
+                  setTimeout(() => { slot.style.transform = "translateY(-100%)"; }, 50);
+                  break;
+                case 8: // Slide out bottom
+                  slot.style.transform = "translateY(0)";
+                  setTimeout(() => { slot.style.transform = "translateY(100%)"; }, 50);
+                  break;
+                case 9: // Fade in
+                  img.style.opacity = "0";
+                  setTimeout(() => { img.style.opacity = "1"; }, 50);
+                  break;
+                case 10: // Fade out
+                  img.style.opacity = "1";
+                  setTimeout(() => { img.style.opacity = "0"; }, 50);
+                  break;
+                case 11: // Move to slot 1 position
+                case 12: // Move to slot 2 position
+                case 13: // Move to slot 3 position
+                  // Position swap handled by slot order
+                  break;
+                case 14: // Custom move (uses lihui_move)
+                  break;
+                case 15: // Zoom in + center
+                  slot.style.transform = "scale(1.5)";
+                  slot.style.zIndex = "10";
+                  break;
+                case 16: // Zoom out
+                  slot.style.transform = "scale(1)";
+                  slot.style.zIndex = "";
+                  break;
+                case 17: // Pure zoom
+                  img.style.transform = "scale(1.5)";
+                  break;
+              }
+            }, delayMs);
+          }
         } else {
           img.src = "";
           img.style.display = "none";
         }
       });
+      // Store current lihui for next beat's transitions
+      prevLihui = (b.lihui && Array.isArray(b.lihui)) ? [...b.lihui] : [null, null, null];
 
-      // --- Effects (placeholder for now) ---
-      $("#effects").innerHTML = b.effects.length
-        ? `<span class="asset-tag">fx ${b.effects.join(" · ")}</span>` : "";
+      // --- Scene Effects (scene_effect) ---
+      const effectsContainer = $("#effects");
+      effectsContainer.innerHTML = "";
+      if (b.effects && b.effects.length) {
+        b.effects.forEach(eid => {
+          if (!eid) return;
+          const effectEl = document.createElement("div");
+          effectEl.className = "scene-effect";
+          effectEl.dataset.eid = eid;
+          
+          // Basic visual effects based on ui_effect effect_name (numeric kinds 0-12)
+          // 0=instant, 1/2=slide L/R, 3/4=slide out, 5/6=crossfade, 7=glitch, 8/9=pan, 10/11=zoom, 12=shake
+          // For now, show a visual indicator
+          const kind = eid % 13; // simplified
+          const effectNames = {
+            0: "Cut", 1: "Slide→", 2: "Slide←", 3: "Slide Out→", 4: "Slide Out←",
+            5: "Crossfade", 6: "Crossfade", 7: "Glitch", 8: "Pan→", 9: "Pan↓",
+            10: "Zoom+", 11: "Zoom+", 12: "Shake"
+          };
+          effectEl.textContent = effectNames[kind] || `FX:${eid}`;
+          effectEl.style.cssText = "position:absolute;top:4px;left:4px;padding:2px 6px;background:rgba(0,0,0,.7);color:#7dd3fc;font-size:10px;border-radius:4px;border:1px solid #2a3242;";
+          effectsContainer.appendChild(effectEl);
+          
+          // Auto-remove after estimated duration
+          setTimeout(() => effectEl.remove(), 2000);
+        });
+      }
 
       // --- Text box ---
       const box = $("#textbox");
