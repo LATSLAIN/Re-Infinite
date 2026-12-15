@@ -54,32 +54,51 @@ async function boot() {
       playChain(data.chapters.sections[linkSection].chains.story.order,
                 data.chapters.sections[linkSection].chains.story.order[0]);
       // ?fast=N: debug aid — advance N beats instantly (screenshot testing)
-      // ?selftest=1: run a few beats and dump diagnostics to the page
+      // ?selftest=1: advance to a beat with text AND a portrait, then assert
       if (params.get("selftest") === "1") {
         player.speedIdx = 3;
-        for (let i = 0; i < (Number(params.get("fast")) || 6); i++) {
+        // advance until we reach a beat with dialogue lines and a portrait
+        for (let i = 0; i < 90; i++) {
+          const b = player.beat;
+          if (b && Array.isArray(b.content) && b.content.length && Array.isArray(b.lihui) && b.lihui.some(Boolean))
+            break;
           if (player.state === "typing") player.finishLine();
+          else if (player.state === "wait") { player.stopWait(); player.advance(); }
+          else if (player.state === "choices") player.pickChoice(0);
           else player.advance();
+          if (player.state === "done") break;
         }
-        const slots = [...document.querySelectorAll("#portraits .slot")].map(s => {
+        if (player.state === "typing") player.finishLine();
+        const checks = [];
+        const check = (name, ok, detail = "") => checks.push(`${ok ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`);
+        const report = (title) => {
+          const rep = document.createElement("div");
+          rep.style.cssText = "position:fixed;inset:20px;z-index:999;background:#000ddf;color:#fff;padding:20px;overflow:auto;font:13px monospace;";
+          rep.innerHTML = `<h3>SELFTEST — ${title}</h3>` +
+            `<div>beat ${player.beat?.id} · state ${player.state} · uiHidden ${uiHidden}</div>` +
+            checks.map(c => `<div>${c}</div>`).join("");
+          document.body.appendChild(rep);
+        };
+        check("boot + renderLibrary", $("#books").children.length > 0);
+        check("player running", !!player && !!player.beat);
+        check("dialogue has text", ($("#dialogue").textContent || "").length > 0,
+          JSON.stringify(($("#dialogue").textContent || "").slice(0, 40)));
+        check("textbox visible", !$("#textbox").classList.contains("hidden") && !$("#textbox").classList.contains("force-hidden"));
+        check("nameplate translated", !!( $("#nameplate").textContent || "").trim() && !/[\u4e00-\u9fff]/.test($("#nameplate").textContent || ""),
+          JSON.stringify($("#nameplate").textContent));
+        check("sprite assigned", [...document.querySelectorAll("#portraits .slot")].some(s => {
           const img = s.querySelector(".portrait-img");
-          return `${img ? (img.src || "-") : "no-img"} [${img ? img.style.display : "?"}]`;
-        }).join("<br>");
-        const rep = document.createElement("div");
-        rep.style.cssText = "position:fixed;inset:20px;z-index:999;background:#000ddf;color:#fff;padding:20px;overflow:auto;font:13px monospace;";
-        rep.innerHTML = `<h3>SELFTEST</h3>
-          <div>UA: ${navigator.userAgent}</div>
-          <div>lang: ${currentLang} | localStorage: ${Object.keys(localStorage).join(",") || "(empty)"}</div>
-          <div>player state: ${player.state} | beat: ${player.beat?.id} | uiHidden: ${uiHidden}</div>
-          <div>dialogue: ${JSON.stringify(($("#dialogue").textContent || "").slice(0, 80))}</div>
-          <div>dialogue children: ${$("#dialogue").children.length} | textbox hidden: ${$("#textbox").classList.contains("hidden")} force-hidden: ${$("#textbox").classList.contains("force-hidden")}</div>
-          <div>nameplate: ${JSON.stringify($("#nameplate").textContent)}</div>
-          <div>slots:<br>${slots}</div>
-          <div>bg-img: ${$("#bg-img").src ? ($("#bg-img").naturalWidth + "x" + $("#bg-img").naturalHeight) : "no-src"}</div>
-          <div>stage rect: ${JSON.stringify($("#stage").getBoundingClientRect())}</div>
-          <div>textbox computed: ${JSON.stringify((({display,opacity,visibility,color,backgroundColor}) => ({display,opacity,visibility,color,bg:backgroundColor}))(getComputedStyle($("#textbox"))))}</div>
-          <div>dialogue computed: ${JSON.stringify((({display,opacity,visibility,color,fontSize}) => ({display,opacity,visibility,color,fontSize}))(getComputedStyle($("#dialogue"))))}</div>`;
-        document.body.appendChild(rep);
+          return img && img.src && img.style.display === "block";
+        }));
+        check("no JS errors", !window.__hadError);
+        report("immediate");
+        // deferred: image loads (async) — then hold the screenshot until done
+        setTimeout(() => {
+          check("sprite image loaded", [...document.querySelectorAll("#portraits .slot")].some(s => s.querySelector(".portrait-img")?.naturalWidth > 0));
+          check("background image loaded", $("#bg-img").naturalWidth > 0);
+          report("final (images loaded)");
+          window.__bootDone = true;
+        }, 1500);
       }
       const fast = Number(params.get("fast") ?? 0);
       if (fast > 0 && player) {
@@ -121,10 +140,14 @@ function renderLibrary() {
         console.warn("[renderLibrary] missing chapter:", cid);
         continue;
       }
+      // story-only viewer: hide chapters with no playable story sections
+      const storySections = (ch.section_ids ?? []).filter(sid =>
+        data.chapters.sections[sid]?.chains?.story?.beat_count > 0);
+      if (!storySections.length) continue;
       const btn = document.createElement("button");
       btn.className = "chapter-card";
       btn.innerHTML = `<b>${esc(ch.chapter_text ?? cid)}</b>
-        <small>${ch.section_count} sections · ${ch.story_beats} beats</small>`;
+        <small>${storySections.length} sections · ${ch.story_beats} beats</small>`;
       btn.onclick = () => renderSections(cid);
       grid.appendChild(btn);
     }
@@ -370,6 +393,12 @@ function viewAdapter() {
         nplate.classList.add("narration");
       }
 
+      // Translate lines up-front so the typewriter animates the target
+      // language directly (no Chinese flash before English pops in)
+      if (b.lines && b.lines.length && currentLang !== "zh") {
+        b.lines = b.lines.map((l, i) => getTranslatedLine(b.id, i, l));
+      }
+
       // --- Voice ---
       const voiceAudio = $("#voice-audio");
       if (b.voice) {
@@ -470,16 +499,19 @@ function viewAdapter() {
       clearInterval(this._waitDisp);
       $("#wait-indicator").classList.add("hidden");
     },
-    onChoices(options, pick) {
+    onChoices(options, pick, beatId) {
       const el = $("#choices");
       el.innerHTML = "";
       const lead = document.createElement("div");
       lead.className = "lead";
-      lead.textContent = "做出選擇";
+      lead.textContent = currentLang === "zh" ? "做出選擇" : "Make a choice";
       el.appendChild(lead);
+      const beatChoices = beatId != null && i18n?._choices?.[String(beatId)];
       options.forEach((opt, i) => {
+        const label = (currentLang !== "zh" && beatChoices?.[i])
+          ? (beatChoices[i][currentLang] || opt) : opt;
         const b = document.createElement("button");
-        b.textContent = opt;
+        b.textContent = label;
         b.onclick = () => { el.classList.add("hidden"); pick(i); };
         el.appendChild(b);
       });

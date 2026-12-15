@@ -133428,5 +133428,2263 @@
   "巨蟾蜍B": "Giant Toad B",
   "巨蟾蜍C": "Giant Toad C",
   "昴&拉姆": "Subaru & Ram"
+ },
+ "_choices": {
+  "44": [
+   {
+    "zh": "伸出胳膊嘗試發出射線",
+    "en": "Extend your arm and try firing a ray"
+   },
+   {
+    "zh": "伸出手掌嘗試衝擊氣流",
+    "en": "Hold out your palm and try a blast of air"
+   }
+  ],
+  "101": [
+   {
+    "zh": "先保命再說！",
+    "en": "Survive first!"
+   },
+   {
+    "zh": "先求饒再說！",
+    "en": "Beg for mercy first!"
+   }
+  ],
+  "117": [
+   {
+    "zh": "出現了！召喚我的美少女…",
+    "en": "It appeared! The beautiful girl who summoned me…"
+   },
+   {
+    "zh": "幫幫我！求求你阻止他們……",
+    "en": "Help me! Please stop them…"
+   }
+  ],
+  "248": [
+   {
+    "zh": "幫幫她吧！",
+    "en": "Let's help her!"
+   }
+  ],
+  "261": [
+   {
+    "zh": "只是想幫你，不行嗎？",
+    "en": "I just want to help—is that not allowed?"
+   },
+   {
+    "zh": "我也是為了自己「日行一善」的修行。",
+    "en": "I'm also doing it as practice for my “one good deed a day.”"
+   }
+  ],
+  "331": [
+   {
+    "zh": "是個好名字啊",
+    "en": "That's a good name."
+   },
+   {
+    "zh": "怎麼覺得她有些猶豫的樣子……",
+    "en": "She seems a little hesitant…"
+   }
+  ],
+  "417": [
+   {
+    "zh": "那個，還是讓我先說吧…",
+    "en": "Um—let me speak first…"
+   },
+   {
+    "zh": "怎麼了？",
+    "en": "What's wrong?"
+   }
+  ],
+  "498": [
+   {
+    "zh": "我又來了~",
+    "en": "I'm back again~"
+   },
+   {
+    "zh": "回頭客大駕光臨~",
+    "en": "A repeat customer graces us~"
+   }
+  ],
+  "581": [
+   {
+    "zh": "不不，走吧~我會像背後靈一樣跟著你的",
+    "en": "No, no—let's go~ I'll follow you like a ghost."
+   },
+   {
+    "zh": "不，你才是，覺得害怕可以跟在我後面哦",
+    "en": "No—you're the one who can walk behind me if you're scared."
+   }
+  ],
+  "888": [
+   {
+    "zh": "好吧，你先進去",
+    "en": "All right—you go in first."
+   },
+   {
+    "zh": "不，還是我先進去。",
+    "en": "No—I'll go in first."
+   }
+  ],
+  "2012": [
+   {
+    "zh": "哈——？",
+    "en": "Hah—?"
+   },
+   {
+    "zh": "錢？",
+    "en": "Money?"
+   }
+  ],
+  "2069": [
+   {
+    "zh": "揍飛他們！",
+    "en": "Blast them away!"
+   }
+  ],
+  "2092": [
+   {
+    "zh": "……再等等",
+    "en": "…Wait a little longer"
+   },
+   {
+    "zh": "鼓起勇氣敲門",
+    "en": "Summon your courage and knock"
+   }
+  ],
+  "2120": [
+   {
+    "zh": "你最近死過嗎？",
+    "en": "Have you died recently?"
+   },
+   {
+    "zh": "你看到過銀髮的美少女嗎？",
+    "en": "Have you seen a silver-haired beauty?"
+   }
+  ],
+  "2125": [
+   {
+    "zh": "你看到過銀髮的美少女嗎？",
+    "en": "Have you seen a silver-haired beauty?"
+   }
+  ],
+  "2130": [
+   {
+    "zh": "你最近死過嗎？",
+    "en": "Have you died recently?"
+   }
+  ],
+  "2159": [
+   {
+    "zh": "當然認識了！",
+    "en": "Of course I know her!"
+   },
+   {
+    "zh": "我就是在等你啊！",
+    "en": "I was waiting for you!"
+   }
+  ],
+  "2186": [
+   {
+    "zh": "感覺這兩個人很親密啊",
+    "en": "These two seem close."
+   },
+   {
+    "zh": "感覺被無視了",
+    "en": "I feel ignored."
+   }
+  ],
+  "2247": [
+   {
+    "zh": "倒牛奶？！",
+    "en": "Pour milk?!"
+   },
+   {
+    "zh": "真是沒辦法啊……",
+    "en": "No help for it…"
+   }
+  ],
+  "2409": [
+   {
+    "zh": "因為是你讓我這麼叫的……",
+    "en": "Because you're the one who told me to call you that…"
+   },
+   {
+    "zh": "……嫉妒魔女？",
+    "en": "…The Witch of Envy?"
+   }
+  ],
+  "2460": [
+   {
+    "zh": "你是第幾次見到我了？",
+    "en": "How many times have you seen me?"
+   },
+   {
+    "zh": "你只有這句台詞嗎？",
+    "en": "Is that the only line you have?"
+   }
+  ],
+  "2516": [
+   {
+    "zh": "衛兵先生！",
+    "en": "Mr. Guard!"
+   }
+  ],
+  "2536": [
+   {
+    "zh": "感謝您出手相救",
+    "en": "Thank you for saving me"
+   },
+   {
+    "zh": "沒有受傷",
+    "en": "Not injured"
+   }
+  ],
+  "2557": [
+   {
+    "zh": "那就陪我去贓物庫！",
+    "en": "Then come with me to the loot storeroom!"
+   },
+   {
+    "zh": "不用，剛剛那樣已經很夠了。",
+    "en": "No need—what you did just now was plenty."
+   }
+  ],
+  "2602": [
+   {
+    "zh": "未免也太髒了吧！",
+    "en": "This is way too dirty!"
+   },
+   {
+    "zh": "未免也太窄了吧！",
+    "en": "This is way too narrow!"
+   }
+  ],
+  "2652": [
+   {
+    "zh": "用毒藥",
+    "en": "Use poison"
+   },
+   {
+    "zh": "用餅乾",
+    "en": "Use cookies"
+   }
+  ],
+  "2655": [
+   {
+    "zh": "用捕魚網",
+    "en": "Use a fishing net"
+   },
+   {
+    "zh": "用魚鉤",
+    "en": "Use a fishhook"
+   }
+  ],
+  "2658": [
+   {
+    "zh": "去死啦",
+    "en": "Go die"
+   },
+   {
+    "zh": "龍不好對付吧……",
+    "en": "Dragons are tough, aren't they…"
+   }
+  ],
+  "2795": [
+   {
+    "zh": "我要揍飛你！",
+    "en": "I'll blast you away!"
+   }
+  ],
+  "2895": [
+   {
+    "zh": "請告訴我你的名字！",
+    "en": "Please tell me your name!"
+   }
+  ],
+  "4031": [
+   {
+    "zh": "該不會是我走的太慢了吧？",
+    "en": "Don't tell me I was walking too slowly?"
+   },
+   {
+    "zh": "無盡的迴圈走廊？",
+    "en": "Endless looping corridor?"
+   }
+  ],
+  "4034": [
+   {
+    "zh": "無盡的迴圈走廊？",
+    "en": "Endless looping corridor?"
+   }
+  ],
+  "4057": [
+   {
+    "zh": "喂喂，你想幹嘛？",
+    "en": "Hey hey—what do you want?"
+   },
+   {
+    "zh": "不好的預感……",
+    "en": "A bad feeling…"
+   }
+  ],
+  "4094": [
+   {
+    "zh": "粉色頭髮的少女好可愛……",
+    "en": "The pink-haired girl is so cute…"
+   },
+   {
+    "zh": "藍色頭髮的少女好可愛……",
+    "en": "The blue-haired girl is so cute…"
+   },
+   {
+    "zh": " 兩個少女都好可愛……",
+    "en": " Both girls are so cute…"
+   }
+  ],
+  "4138": [
+   {
+    "zh": "接著是伸展運動",
+    "en": "Next is stretching exercises"
+   },
+   {
+    "zh": "接著是擴胸運動",
+    "en": "Next is chest-expansion exercises"
+   }
+  ],
+  "4139": [
+   {
+    "zh": "再然後是體轉運動",
+    "en": "Then torso twists"
+   },
+   {
+    "zh": "再然後是踢腿運動",
+    "en": "Then leg kicks"
+   }
+  ],
+  "4140": [
+   {
+    "zh": "再然後是體轉運動",
+    "en": "Then torso twists"
+   },
+   {
+    "zh": "再然後是踢腿運動",
+    "en": "Then leg kicks"
+   }
+  ],
+  "4183": [
+   {
+    "zh": "難道是異世界的奇特食物？",
+    "en": "Could it be some strange otherworld food?"
+   },
+   {
+    "zh": "應該是傳統的貴族食物？",
+    "en": "Probably a traditional noble dish?"
+   }
+  ],
+  "4195": [
+   {
+    "zh": "「嚇掉魂」這個說法有年頭了啊",
+    "en": "The phrase “scared out of your wits” is quite old-fashioned."
+   },
+   {
+    "zh": "碧翠絲？",
+    "en": "Beatrice?"
+   }
+  ],
+  "4249": [
+   {
+    "zh": "什麼？！國王候選人？！！",
+    "en": "What?! A king candidate?!!"
+   },
+   {
+    "zh": "…………",
+    "en": "…………"
+   }
+  ],
+  "4266": [
+   {
+    "zh": "雇用我在這個府邸裡工作！",
+    "en": "Hire me to work in this mansion!"
+   }
+  ],
+  "4294": [
+   {
+    "zh": "啊…",
+    "en": "Ah…"
+   },
+   {
+    "zh": "嗯…",
+    "en": "Mm…"
+   }
+  ],
+  "4334": [
+   {
+    "zh": "左邊的房間",
+    "en": "The room on the left"
+   },
+   {
+    "zh": "右邊的房間",
+    "en": "The room on the right"
+   },
+   {
+    "zh": "盡頭的房間",
+    "en": "The room at the end"
+   }
+  ],
+  "4396": [
+   {
+    "zh": "就不能認真地表揚我一下嗎…",
+    "en": "Can't you praise me seriously for once…"
+   },
+   {
+    "zh": "我就知道不是什麼好話…",
+    "en": "I knew it wasn't anything nice…"
+   }
+  ],
+  "4439": [
+   {
+    "zh": "固定住刀子，轉動土豆",
+    "en": "Hold the knife still and rotate the potato"
+   },
+   {
+    "zh": "固定住土豆，轉動刀子",
+    "en": "Hold the potato still and rotate the knife"
+   }
+  ],
+  "4473": [
+   {
+    "zh": "需要愛蜜莉雅炭的小手來治癒我",
+    "en": "I need Emilia-tan's little hand to heal me"
+   },
+   {
+    "zh": "需要愛蜜莉雅炭的大腿來治癒我",
+    "en": "I need Emilia-tan's thighs to heal me"
+   }
+  ],
+  "4537": [
+   {
+    "zh": "打開左邊的房門",
+    "en": "Open the left door"
+   },
+   {
+    "zh": "打開右邊的房門",
+    "en": "Open the right door"
+   }
+  ],
+  "6026": [
+   {
+    "zh": "你還記得我吧？",
+    "en": "You remember me, right?"
+   },
+   {
+    "zh": "我之前來過這裡對吧？",
+    "en": "I've been here before, haven't I?"
+   }
+  ],
+  "6052": [
+   {
+    "zh": "抱歉抱歉…",
+    "en": "Sorry, sorry…"
+   },
+   {
+    "zh": "她們也會慌張嗎？",
+    "en": "Would they panic too?"
+   }
+  ],
+  "6148": [
+   {
+    "zh": "沒事，睡覺而已…",
+    "en": "It's fine—just sleeping…"
+   },
+   {
+    "zh": "當然有，睡覺是現在最重要的事。",
+    "en": "Of course—sleeping is the most important thing right now."
+   }
+  ],
+  "6170": [
+   {
+    "zh": "為什麼要對我這麼親切？",
+    "en": "Why are you so kind to me?"
+   },
+   {
+    "zh": "該不會有什麼陷阱吧…？",
+    "en": "There isn't some trap, is there…?"
+   }
+  ],
+  "6309": [
+   {
+    "zh": "漸入佳境！",
+    "en": "Getting better and better!"
+   },
+   {
+    "zh": "有點困難……",
+    "en": "A little difficult…"
+   }
+  ],
+  "6350": [
+   {
+    "zh": "今夜月色真美啊…",
+    "en": "The moon is beautiful tonight…"
+   },
+   {
+    "zh": "愛蜜莉雅炭穿這件衣服真是超級可愛！",
+    "en": "Emilia-tan looks super cute in this outfit!"
+   }
+  ],
+  "8028": [
+   {
+    "zh": "還有第三個選項嗎",
+    "en": "Is there a third option?"
+   },
+   {
+    "zh": "抱歉抱歉…",
+    "en": "Sorry, sorry…"
+   }
+  ],
+  "8110": [
+   {
+    "zh": "真是殺傷力巨大的質樸發言…",
+    "en": "What a devastatingly plain remark…"
+   },
+   {
+    "zh": "就算這麼說我也不會氣餒！",
+    "en": "Even if you say that, I won't give up!"
+   }
+  ],
+  "8192": [
+   {
+    "zh": "哪裡半吊子廢柴了…",
+    "en": "Where am I a half-baked loser…"
+   },
+   {
+    "zh": "……你的朋友很少吧？",
+    "en": "…You don't have many friends, do you?"
+   }
+  ],
+  "8257": [
+   {
+    "zh": "那還真是謝謝你了…",
+    "en": "Well—thank you very much…"
+   },
+   {
+    "zh": "你真是理直氣壯到神清氣爽的地步啊…",
+    "en": "You're so brazen it's almost refreshing…"
+   }
+  ],
+  "8301": [
+   {
+    "zh": "兩隻鬼都！",
+    "en": "Both oni!"
+   },
+   {
+    "zh": "什麼都不說，握住拉姆的雙手。",
+    "en": "Say nothing and take both of Ram's hands."
+   }
+  ],
+  "8315": [
+   {
+    "zh": "關於書中龍的故事",
+    "en": "About the dragon story in the book"
+   },
+   {
+    "zh": "在書的最後，魔女的故事",
+    "en": "At the end of the book, the Witch's story"
+   }
+  ],
+  "8442": [
+   {
+    "zh": "我們家代代都不信教的…",
+    "en": "Our family hasn't believed in religion for generations…"
+   },
+   {
+    "zh": "從來沒有聽說過什麼魔女教",
+    "en": "I've never heard of any Witch Cult"
+   }
+  ],
+  "8492": [
+   {
+    "zh": "愛蜜莉雅，你會覺得我很礙事嗎？",
+    "en": "Emilia—do you find me a nuisance?"
+   },
+   {
+    "zh": "愛蜜莉雅，我的傷口已經沒事了嗎？",
+    "en": "Emilia—is my wound all right now?"
+   }
+  ],
+  "8550": [
+   {
+    "zh": "…啊？",
+    "en": "…Hah?"
+   },
+   {
+    "zh": "臭味…？",
+    "en": "A smell…?"
+   }
+  ],
+  "8606": [
+   {
+    "zh": "是我睡著的時候，你把我抬過來的？",
+    "en": "Did you carry me here while I was asleep?"
+   },
+   {
+    "zh": "是我睡著的時候，你用魔法把我移動過來的？",
+    "en": "Did you move me here with magic while I was asleep?"
+   }
+  ],
+  "8739": [
+   {
+    "zh": "你為什麼會來？我……",
+    "en": "Why did you come? I…"
+   },
+   {
+    "zh": "……穿成這樣跑到外頭來，很不尋常啊。",
+    "en": "…Running outside dressed like that is very unusual."
+   }
+  ],
+  "8789": [
+   {
+    "zh": "拉扯她左邊的頭髮",
+    "en": "Pull her left hair"
+   },
+   {
+    "zh": "拉扯她右邊的頭髮",
+    "en": "Pull her right hair"
+   },
+   {
+    "zh": "左右兩邊的馬尾一起拉",
+    "en": "Pull both twintails at once"
+   }
+  ],
+  "10027": [
+   {
+    "zh": "煩惱的表情也好可愛啊",
+    "en": "Even your troubled expression is cute."
+   },
+   {
+    "zh": "再解釋一遍",
+    "en": "Explain it again"
+   }
+  ],
+  "10077": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   },
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   },
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   },
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10079": [
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   },
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   },
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10081": [
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   },
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10083": [
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10087": [
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10091": [
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   },
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10093": [
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10097": [
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   }
+  ],
+  "10101": [
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   },
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10103": [
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10107": [
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   }
+  ],
+  "10111": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   },
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   },
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10113": [
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   },
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10115": [
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10119": [
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10123": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   },
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10125": [
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10129": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   }
+  ],
+  "10133": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   },
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10135": [
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10139": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   }
+  ],
+  "10143": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   },
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   },
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10145": [
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   },
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10147": [
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10151": [
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   }
+  ],
+  "10155": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   },
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10157": [
+   {
+    "zh": "穩重之土？",
+    "en": "Earth of Steadiness?"
+   }
+  ],
+  "10161": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   }
+  ],
+  "10165": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   },
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   }
+  ],
+  "10167": [
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   }
+  ],
+  "10171": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   }
+  ],
+  "10175": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   },
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   },
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10177": [
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   },
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10179": [
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10183": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   }
+  ],
+  "10187": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   },
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10189": [
+   {
+    "zh": "涼爽之風？",
+    "en": "Wind of Coolness?"
+   }
+  ],
+  "10193": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   }
+  ],
+  "10197": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   },
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   }
+  ],
+  "10199": [
+   {
+    "zh": "冷酷之水？",
+    "en": "Water of Coldness?"
+   }
+  ],
+  "10203": [
+   {
+    "zh": "熱情之火？",
+    "en": "Flame of Passion?"
+   }
+  ],
+  "10274": [
+   {
+    "zh": "抱歉，給你添麻煩了",
+    "en": "Sorry for the trouble"
+   },
+   {
+    "zh": "謝謝你",
+    "en": "Thank you"
+   }
+  ],
+  "10429": [
+   {
+    "zh": "膝枕？",
+    "en": "Lap pillow?"
+   },
+   {
+    "zh": "在做夢？",
+    "en": "Dreaming?"
+   }
+  ],
+  "10491": [
+   {
+    "zh": " 我覺得為了表現親近感必須使用愛稱！",
+    "en": " I think we have to use a pet name to show closeness!"
+   },
+   {
+    "zh": "忍不住就那麼叫了……",
+    "en": "I couldn't help calling you that…"
+   }
+  ],
+  "10544": [
+   {
+    "zh": "昨天真的很對不起！",
+    "en": "I'm really sorry about yesterday!"
+   },
+   {
+    "zh": "還以為會被更強烈的吐槽呢……",
+    "en": "I thought I'd get a harsher retort…"
+   }
+  ],
+  "10586": [
+   {
+    "zh": "是廣播體操喲！",
+    "en": "It's radio calisthenics!"
+   },
+   {
+    "zh": "說餘興節目也差太遠了吧……",
+    "en": "Calling it entertainment is a stretch…"
+   }
+  ],
+  "10643": [
+   {
+    "zh": "你們也辛苦了……",
+    "en": "You two worked hard too…"
+   },
+   {
+    "zh": "這種敷衍的語氣是怎麼回事？",
+    "en": "What's with that perfunctory tone?"
+   }
+  ],
+  "10681": [
+   {
+    "zh": "但是現在就有件事想讓你確認一下。",
+    "en": "But there's something I want you to confirm right now."
+   },
+   {
+    "zh": "不過這個世界就是如此讓人慌亂忙碌呢。",
+    "en": "But this world really is so hectic and busy."
+   }
+  ],
+  "10690": [
+   {
+    "zh": "再重複一遍。",
+    "en": "Repeat it once more."
+   },
+   {
+    "zh": "碧翠子，你是聽力出現問題了嗎？",
+    "en": "Beako, is something wrong with your hearing?"
+   }
+  ],
+  "10770": [
+   {
+    "zh": "太遲了嗎……",
+    "en": "Too late…?"
+   },
+   {
+    "zh": "難道是榴卡和佩特拉他們？",
+    "en": "Could it be Ruka and Petra and the others?"
+   }
+  ],
+  "10863": [
+   {
+    "zh": "因為我的氣味",
+    "en": "Because of my scent"
+   },
+   {
+    "zh": "因為心靈感應",
+    "en": "Because of telepathy"
+   }
+  ],
+  "12016": [
+   {
+    "zh": "出聲叫她的名字",
+    "en": "Call her name aloud"
+   },
+   {
+    "zh": "不吵醒她",
+    "en": "Without waking her"
+   }
+  ],
+  "12034": [
+   {
+    "zh": "再問問孩子們的事吧",
+    "en": "Let's ask about the children too"
+   },
+   {
+    "zh": "那愛蜜莉雅……",
+    "en": "Then Emilia…"
+   }
+  ],
+  "12039": [
+   {
+    "zh": "那愛蜜莉雅……",
+    "en": "Then Emilia…"
+   }
+  ],
+  "12047": [
+   {
+    "zh": "再問問孩子們的事吧",
+    "en": "Let's ask about the children too"
+   }
+  ],
+  "12106": [
+   {
+    "zh": "至少我倆的相處時間比你想的長四倍。",
+    "en": "At least we've spent four times as long together as you think."
+   },
+   {
+    "zh": "我就是知道。",
+    "en": "I just know."
+   }
+  ],
+  "12147": [
+   {
+    "zh": "你知道雷姆在哪裡嗎？",
+    "en": "Do you know where Rem is?"
+   },
+   {
+    "zh": "你是戰鬥型的女僕嗎？",
+    "en": "Are you a combat-type maid?"
+   }
+  ],
+  "12152": [
+   {
+    "zh": "你是戰鬥型的女僕嗎？",
+    "en": "Are you a combat-type maid?"
+   }
+  ],
+  "12172": [
+   {
+    "zh": "你知道雷姆在哪裡嗎？",
+    "en": "Do you know where Rem is?"
+   }
+  ],
+  "12245": [
+   {
+    "zh": " …… ",
+    "en": " …… "
+   },
+   {
+    "zh": "大概因為我看起來比較好吃？",
+    "en": "Probably because I look tastier?"
+   }
+  ],
+  "12282": [
+   {
+    "zh": "我能派得上用場。",
+    "en": "I can be useful."
+   },
+   {
+    "zh": "在有勝算的時候賭一把。",
+    "en": "Bet when the odds are in your favor."
+   }
+  ],
+  "12341": [
+   {
+    "zh": "雷姆，我是天地無用的打雜實習生！",
+    "en": "Rem, I'm a totally useless odd-jobs intern!"
+   },
+   {
+    "zh": "雷姆，我是你的朋友！",
+    "en": "Rem, I'm your friend!"
+   }
+  ],
+  "12402": [
+   {
+    "zh": "你醒了嗎雷姆？",
+    "en": "Are you awake, Rem?"
+   },
+   {
+    "zh": "當然是逃命啊！",
+    "en": "Run for your life, obviously!"
+   }
+  ],
+  "12439": [
+   {
+    "zh": "把雷姆丟給拉姆",
+    "en": "Leave Rem to Ram"
+   },
+   {
+    "zh": "再來一次「誘餌大作戰」",
+    "en": "Another “Bait Operation”"
+   }
+  ],
+  "12447": [
+   {
+    "zh": "別擔心，我會用你想不到的妙招將魔獸一網打盡。",
+    "en": "Don't worry—I'll wipe out the magical beasts with a trick you'd never expect."
+   },
+   {
+    "zh": "「行李」就乖乖地被運送就對了。",
+    "en": "“Luggage” should just obediently get transported."
+   }
+  ],
+  "12529": [
+   {
+    "zh": "關於詛咒……？",
+    "en": "About the curse…?"
+   },
+   {
+    "zh": "關於其他人……？",
+    "en": "About the others…?"
+   }
+  ],
+  "12533": [
+   {
+    "zh": "關於其他人……？",
+    "en": "About the others…?"
+   }
+  ],
+  "12543": [
+   {
+    "zh": "關於詛咒……？",
+    "en": "About the curse…?"
+   }
+  ],
+  "12589": [
+   {
+    "zh": "比如明天的早餐……",
+    "en": "Like tomorrow's breakfast…"
+   },
+   {
+    "zh": "比如明天的工作……",
+    "en": "Like tomorrow's work…"
+   }
+  ],
+  "12640": [
+   {
+    "zh": "和我約會吧！",
+    "en": "Go on a date with me!"
+   },
+   {
+    "zh": "不要小看貪心的我喲？",
+    "en": "Don't underestimate greedy me, okay?"
+   }
+  ],
+  "62014011": [
+   {
+    "zh": "也不是什麼大不了的事啦…",
+    "en": "It's nothing major…"
+   },
+   {
+    "zh": "嗯，我可是拼了命努力啊！",
+    "en": "Mm—I worked desperately hard!"
+   }
+  ],
+  "62014020": [
+   {
+    "zh": "我好像比想像中更沒用……",
+    "en": "I seem even more useless than I imagined…"
+   },
+   {
+    "zh": "我好像只是在被狗咬……",
+    "en": "I feel like I'm just being bitten by a dog…"
+   }
+  ],
+  "62014164": [
+   {
+    "zh": "那不就是視訊電話嗎！",
+    "en": "Isn't that just a video call?!"
+   },
+   {
+    "zh": "鏡子確實很有魔法的感覺。",
+    "en": "Mirrors really do feel magical."
+   }
+  ],
+  "62014223": [
+   {
+    "zh": "被萊因哈魯特帶走了。",
+    "en": "Reinhard took it away."
+   },
+   {
+    "zh": "你們不是在一塊的嗎？",
+    "en": "Weren't you two together?"
+   }
+  ],
+  "62014355": [
+   {
+    "zh": "這個……龍車……該怎麼說呢……",
+    "en": "This… dragon carriage… how should I put it…"
+   },
+   {
+    "zh": "這個……龍車……是暴發戶的吧…",
+    "en": "This… dragon carriage… belongs to a nouveau riche, doesn't it…"
+   }
+  ],
+  "62014427": [
+   {
+    "zh": "外表是這樣……結果是個男的？",
+    "en": "Looks like this… but is actually a man?"
+   },
+   {
+    "zh": "實在難以置信！",
+    "en": "I can hardly believe it!"
+   }
+  ],
+  "62014498": [
+   {
+    "zh": "要是擔心我的傷就體貼一點啊！",
+    "en": "If you're worried about my wound, be a little more considerate!"
+   },
+   {
+    "zh": "你問候人的方式還真是獨特啊！",
+    "en": "Your way of greeting people is really unique!"
+   }
+  ],
+  "62014634": [
+   {
+    "zh": "儘管如此，我的答案也不會改變！",
+    "en": "Even so, my answer won't change!"
+   },
+   {
+    "zh": "但是她的願望由我來實現！",
+    "en": "But I'll make her wish come true!"
+   }
+  ],
+  "62014720": [
+   {
+    "zh": "關於羅姆爺……？",
+    "en": "About Old Man Rom…?"
+   },
+   {
+    "zh": "關於愛蜜莉雅……？",
+    "en": "About Emilia…?"
+   }
+  ],
+  "62014782": [
+   {
+    "zh": "這種程度才死不了……",
+    "en": "This much won't kill me…"
+   },
+   {
+    "zh": "（可惡……）",
+    "en": "(Damn…)"
+   }
+  ],
+  "62014815": [
+   {
+    "zh": " …… ",
+    "en": " …… "
+   },
+   {
+    "zh": "繼續自顧自說下去。",
+    "en": "Keep talking to yourself."
+   }
+  ],
+  "62014864": [
+   {
+    "zh": "因為你救了我。",
+    "en": "Because you saved me."
+   },
+   {
+    "zh": "要說是為什麼的話……",
+    "en": "If I had to say why…"
+   }
+  ],
+  "62091048": [
+   {
+    "zh": "我辦不到。",
+    "en": "I can't do it."
+   },
+   {
+    "zh": "謝謝你的好意。",
+    "en": "Thank you for your kindness."
+   }
+  ],
+  "62092026": [
+   {
+    "zh": "大叔怎麼看待王選？",
+    "en": "What does the old man think of the royal selection?"
+   },
+   {
+    "zh": "大叔怎麼看待候選人？",
+    "en": "What does the old man think of the candidates?"
+   }
+  ],
+  "62093019": [
+   {
+    "zh": "提親也就意味著結婚吧？",
+    "en": "A marriage proposal means marriage, right?"
+   },
+   {
+    "zh": "咳咳……提、提親？",
+    "en": "Ahem… a m-marriage proposal?"
+   }
+  ],
+  "62094504": [
+   {
+    "zh": "肯借給我們龍車，謝謝了。",
+    "en": "Thanks for lending us the dragon carriage."
+   },
+   {
+    "zh": "威爾海姆先生在這裡工作多久了？",
+    "en": "How long has Mr. Wilhelm worked here?"
+   }
+  ],
+  "62095011": [
+   {
+    "zh": "我聽不見啊！",
+    "en": "I can't hear you!"
+   },
+   {
+    "zh": "你在講什麼啊！",
+    "en": "What are you saying!"
+   }
+  ],
+  "62095037": [
+   {
+    "zh": "這和講好的不一樣！",
+    "en": "This isn't what we agreed on!"
+   },
+   {
+    "zh": "都已經到這裡了……",
+    "en": "We've already come this far…"
+   }
+  ],
+  "62096041": [
+   {
+    "zh": "得快點接回去，恢復原狀！",
+    "en": "We have to reconnect it quickly and restore it!"
+   },
+   {
+    "zh": "下意識地後退",
+    "en": "Instinctively step back"
+   }
+  ],
+  "62096056": [
+   {
+    "zh": "出聲",
+    "en": "Make a sound"
+   },
+   {
+    "zh": "不出聲",
+    "en": "Stay silent"
+   }
+  ],
+  "62096736": [
+   {
+    "zh": "殺了你！我要殺了你！",
+    "en": "I'll kill you! I'll kill you!"
+   },
+   {
+    "zh": "你竟然殺了雷姆！",
+    "en": "You killed Rem!"
+   }
+  ],
+  "62096973": [
+   {
+    "zh": "別露出那麼奇怪的表情啊。",
+    "en": "Don't make such a strange face."
+   },
+   {
+    "zh": "不安的話就這樣抓著手吧。",
+    "en": "If you're uneasy, hold my hand like this."
+   }
+  ],
+  "62100023": [
+   {
+    "zh": "說白了……",
+    "en": "Frankly speaking…"
+   },
+   {
+    "zh": "抱歉，我還沒有這種正式談判的經驗…",
+    "en": "Sorry—I don't have experience with formal negotiations like this…"
+   }
+  ],
+  "62101006": [
+   {
+    "zh": "羅茲瓦爾在幹什麼啊？",
+    "en": "What is Roswaal doing?"
+   },
+   {
+    "zh": "萊因哈魯特會幫我們嗎？",
+    "en": "Will Reinhard help us?"
+   }
+  ],
+  "62101011": [
+   {
+    "zh": "萊因哈魯特會幫我們嗎？",
+    "en": "Will Reinhard help us?"
+   }
+  ],
+  "62101016": [
+   {
+    "zh": "羅茲瓦爾在幹什麼啊？",
+    "en": "What is Roswaal doing?"
+   }
+  ],
+  "62103011": [
+   {
+    "zh": "私人兵團？",
+    "en": "A private army?"
+   },
+   {
+    "zh": "二把手？",
+    "en": "Second-in-command?"
+   }
+  ],
+  "62103057": [
+   {
+    "zh": "你憑什麼！",
+    "en": "What gives you the right!"
+   },
+   {
+    "zh": "你們這對主僕都太惡劣了！",
+    "en": "You master and servant are both awful!"
+   }
+  ],
+  "62105012": [
+   {
+    "zh": "是未來科技打造的手機。",
+    "en": "A smartphone built with future technology."
+   },
+   {
+    "zh": "是這個世界獨一無二的魔法器。",
+    "en": "A Meteor unique to this world."
+   }
+  ],
+  "62105039": [
+   {
+    "zh": "你們的同伴跑哪去了？",
+    "en": "Where did your companion run off to?"
+   },
+   {
+    "zh": "剛剛在右邊的頭巾大叔到哪去了？",
+    "en": "Where did the turbaned old man on the right go?"
+   }
+  ],
+  "62106036": [
+   {
+    "zh": "我不許你去！",
+    "en": "I won't allow you to go!"
+   },
+   {
+    "zh": "一定還有其他辦法……",
+    "en": "There must be another way…"
+   }
+  ],
+  "62107019": [
+   {
+    "zh": "不准你提雷姆的事！",
+    "en": "Don't you dare mention Rem!"
+   },
+   {
+    "zh": "把韁繩給我！",
+    "en": "Give me the reins!"
+   }
+  ],
+  "62110025": [
+   {
+    "zh": "這次趕上了啊……",
+    "en": "We made it this time…"
+   },
+   {
+    "zh": "這裡是……",
+    "en": "This place is…"
+   }
+  ],
+  "62111010": [
+   {
+    "zh": "下流什麼的……",
+    "en": "Lewd and such…"
+   },
+   {
+    "zh": "嗯……是啊。",
+    "en": "Mm… yeah."
+   }
+  ],
+  "62111060": [
+   {
+    "zh": "（再環顧一下房內。）",
+    "en": "(Look around the room again.)"
+   },
+   {
+    "zh": "（是房間搞錯了嗎？）",
+    "en": "(Did I get the wrong room?)"
+   }
+  ],
+  "62112532": [
+   {
+    "zh": "只有被你殺害這件事，讓我打心底厭惡！",
+    "en": "The one thing I despise from the bottom of my heart is being killed by you!"
+   },
+   {
+    "zh": "閉嘴啊混蛋！",
+    "en": "Shut up, you bastard!"
+   }
+  ],
+  "62113505": [
+   {
+    "zh": "我……",
+    "en": "I…"
+   },
+   {
+    "zh": "雷姆……",
+    "en": "Rem…"
+   }
+  ],
+  "62114018": [
+   {
+    "zh": "首先得準備糧食。",
+    "en": "First, we need to prepare food."
+   },
+   {
+    "zh": "首先得租龍車。",
+    "en": "First, we need to rent a dragon carriage."
+   }
+  ],
+  "62115539": [
+   {
+    "zh": "我沒能拯救任何人…",
+    "en": "I couldn't save anyone…"
+   },
+   {
+    "zh": "沒有人會聽我的話…",
+    "en": "No one will listen to me…"
+   }
+  ],
+  "62115541": [
+   {
+    "zh": "沒有人會聽我的話…",
+    "en": "No one will listen to me…"
+   }
+  ],
+  "62115543": [
+   {
+    "zh": "我最討厭我自己……",
+    "en": "I hate myself the most…"
+   }
+  ],
+  "62115545": [
+   {
+    "zh": "我沒能拯救任何人…",
+    "en": "I couldn't save anyone…"
+   }
+  ],
+  "62115547": [
+   {
+    "zh": "我最討厭我自己……",
+    "en": "I hate myself the most…"
+   }
+  ],
+  "62120024": [
+   {
+    "zh": "因為有情報來源。",
+    "en": "Because there's an information source."
+   },
+   {
+    "zh": "因為這幾天有不少令人在意的地方。",
+    "en": "Because there have been quite a few concerning things these past few days."
+   }
+  ],
+  "62121527": [
+   {
+    "zh": "雷姆你覺得呢？",
+    "en": "What do you think, Rem?"
+   },
+   {
+    "zh": "難道我看起來像是鑽研地龍十幾年的老手嗎？",
+    "en": "Do I look like a veteran who's studied land dragons for over a decade?"
+   }
+  ],
+  "62122032": [
+   {
+    "zh": "喪失自信了嗎？",
+    "en": "Lost your confidence?"
+   },
+   {
+    "zh": "我說的是真的哦。",
+    "en": "I'm telling the truth."
+   }
+  ],
+  "62122519": [
+   {
+    "zh": "這對姐弟的相處模式……。",
+    "en": "This sibling dynamic…"
+   },
+   {
+    "zh": "是嗎，把辛苦的事都塞給你了啊……。",
+    "en": "I see—so they dumped all the hard work on you…"
+   }
+  ],
+  "62122537": [
+   {
+    "zh": "犬型獸人里卡德騎著犬型坐騎…。",
+    "en": "Dog-type beastman Ricard riding a dog-type mount…"
+   },
+   {
+    "zh": "為什麼要讓萊卡拉車搬運行李？",
+    "en": "Why make Leyla pull the cart and carry the luggage?"
+   }
+  ],
+  "62123026": [
+   {
+    "zh": "雷姆，我……",
+    "en": "Rem, I…"
+   },
+   {
+    "zh": "感動地說不出話來。",
+    "en": "Too moved to speak."
+   }
+  ],
+  "100405014": [
+   {
+    "zh": "很厲害",
+    "en": "Amazing"
+   },
+   {
+    "zh": "很美",
+    "en": "Beautiful"
+   }
+  ],
+  "100302009": [
+   {
+    "zh": "你還真是講究啊……",
+    "en": "You really are particular…"
+   },
+   {
+    "zh": "真麻煩……",
+    "en": "What a hassle…"
+   }
+  ],
+  "101004022": [
+   {
+    "zh": "想變強大",
+    "en": "I want to become stronger"
+   },
+   {
+    "zh": "想守護某人",
+    "en": "I want to protect someone"
+   }
+  ],
+  "101804022": [
+   {
+    "zh": "生氣的表情可是會破壞你可愛的臉哦",
+    "en": "An angry face will ruin your cute looks, you know"
+   },
+   {
+    "zh": "哈啊……是是是……",
+    "en": "Hah… yeah, yeah, yeah…"
+   }
+  ],
+  "100243030": [
+   {
+    "zh": "我才不會拋下你啦！",
+    "en": "I'd never abandon you!"
+   },
+   {
+    "zh": "開什麼玩笑？！",
+    "en": "What kind of joke is that?!"
+   }
+  ],
+  "100244030": [
+   {
+    "zh": " …… ",
+    "en": " …… "
+   },
+   {
+    "zh": "拜託不要把這種事說得那麼神清氣爽啦！",
+    "en": "Please don't say that so refreshingly!"
+   }
+  ],
+  "63110089": [
+   {
+    "zh": "快逃啊！",
+    "en": "Run!"
+   },
+   {
+    "zh": "戰鬥吧！",
+    "en": "Let's fight!"
+   }
+  ],
+  "63110149": [
+   {
+    "zh": "拉姆，你不知道嗎？",
+    "en": "Ram, you didn't know?"
+   },
+   {
+    "zh": "要不就在這裡過一夜吧？",
+    "en": "Why not spend the night here?"
+   }
+  ],
+  "63110228": [
+   {
+    "zh": "這種感覺，似乎和誰很像啊……",
+    "en": "This feeling… it's somehow like someone else…"
+   },
+   {
+    "zh": "也能和我好好相處吧！",
+    "en": "You'll get along with me too, right!"
+   }
+  ],
+  "63110360": [
+   {
+    "zh": "試試看破壞窗戶吧？",
+    "en": "Why not try breaking the window?"
+   },
+   {
+    "zh": "看看有沒有其他的出口。",
+    "en": "Let's see if there's another exit."
+   }
+  ],
+  "63110409": [
+   {
+    "zh": "無論如何也要進去！",
+    "en": "We have to get in no matter what!"
+   },
+   {
+    "zh": "碧翠子，你就不能想想辦法嗎？",
+    "en": "Beako, can't you think of something?"
+   }
+  ],
+  "63110486": [
+   {
+    "zh": "究竟是誰的妄念呢？",
+    "en": "Whose delusion is it, I wonder?"
+   },
+   {
+    "zh": "到底是恨什麼恨到了這種地步？",
+    "en": "What could they hate so much to reach this extent?"
+   }
+  ],
+  "63140035": [
+   {
+    "zh": "阿尼茉尼，不要再這麼做了！",
+    "en": "Annemone, stop doing this!"
+   },
+   {
+    "zh": "我已經知道你是誰了！",
+    "en": "I already know who you are!"
+   }
+  ],
+  "63140081": [
+   {
+    "zh": "我也不願意相信啊！",
+    "en": "I don't want to believe it either!"
+   },
+   {
+    "zh": "我明白你不願意相信…",
+    "en": "I understand you don't want to believe it…"
+   }
+  ],
+  "63140118": [
+   {
+    "zh": "所以我們去找阿尼茉尼吧！",
+    "en": "So let's go find Annemone!"
+   },
+   {
+    "zh": "所以去找莉可莉絲談談吧！",
+    "en": "So let's go talk to Lycoris!"
+   }
+  ],
+  "63140222": [
+   {
+    "zh": "抱歉，我不能答應。",
+    "en": "Sorry—I can't agree to that."
+   },
+   {
+    "zh": "不要把我當成代替品。",
+    "en": "Don't treat me as a substitute."
+   }
+  ],
+  "63140331": [
+   {
+    "zh": "所以，不要再做這種傻事了！",
+    "en": "So—stop doing such foolish things!"
+   },
+   {
+    "zh": "和莉可莉絲一起升天吧！",
+    "en": "Move on together with Lycoris!"
+   }
+  ],
+  "63140383": [
+   {
+    "zh": "不要再做傻事了！在那邊也要好好和莉可莉絲相處哦。",
+    "en": "Stop doing foolish things! Get along well with Lycoris over there too."
+   },
+   {
+    "zh": "之後你們就能去想去的地方了。",
+    "en": "After that, you can go wherever you want."
+   }
+  ],
+  "63120067": [
+   {
+    "zh": " 你還記得我嗎？ ",
+    "en": " Do you remember me? "
+   },
+   {
+    "zh": "不不，這位美麗的小姐，您就如同羽毛一樣輕。",
+    "en": "No, no—beautiful miss, you're as light as a feather."
+   }
+  ],
+  "63122024": [
+   {
+    "zh": "別看我這樣，我可是練過劍的喲！",
+    "en": "Don't let my looks fool you—I've trained with a sword!"
+   },
+   {
+    "zh": "我可是有一副強壯的身體啊！",
+    "en": "I've got a sturdy body, you know!"
+   }
+  ],
+  "63124014": [
+   {
+    "zh": "雷姆，打回去！",
+    "en": "Rem, strike back!"
+   },
+   {
+    "zh": "愛蜜莉雅，來一發魔法！",
+    "en": "Emilia—hit it with magic!"
+   }
+  ],
+  "63127013": [
+   {
+    "zh": "那洋樓裡發生過什麼怪事嗎？",
+    "en": "Did anything strange happen in that mansion?"
+   },
+   {
+    "zh": "那你有看見什麼可疑人物嗎？",
+    "en": "Then did you see anyone suspicious?"
+   }
+  ],
+  "63129008": [
+   {
+    "zh": "你不是犯人嗎？",
+    "en": "Aren't you the culprit?"
+   },
+   {
+    "zh": "所以你就殺了莉可莉絲嗎？",
+    "en": "So you killed Lycoris?"
+   }
+  ],
+  "63130035": [
+   {
+    "zh": "愛蜜莉雅炭，你是在擔心我嗎？",
+    "en": "Emilia-tan, are you worried about me?"
+   },
+   {
+    "zh": "雷姆，要小心點哦。",
+    "en": "Rem, be careful."
+   }
+  ],
+  "63131011": [
+   {
+    "zh": "她是個好孩子啊。",
+    "en": "She's a good girl."
+   },
+   {
+    "zh": "她很可愛啊。",
+    "en": "She's cute."
+   }
+  ],
+  "63133010": [
+   {
+    "zh": "紗幕！！",
+    "en": "Veil!!"
+   },
+   {
+    "zh": "不顧一切撲過去！",
+    "en": "Rush in with everything!"
+   }
+  ],
+  "63136008": [
+   {
+    "zh": "等到了晚上我來當誘餌吧。",
+    "en": "Come night, I'll be the bait."
+   },
+   {
+    "zh": "總之先收集情報吧。",
+    "en": "Anyway, let's gather information first."
+   }
+  ],
+  "63137043": [
+   {
+    "zh": "就是因為是朋友所以才想表現出自己好的一面吧？",
+    "en": "It's precisely because you're friends that she wants to show her good side, right?"
+   },
+   {
+    "zh": "她應該是不想讓你為她擔心吧？",
+    "en": "She probably didn't want you to worry about her, right?"
+   }
+  ],
+  "63138032": [
+   {
+    "zh": "我不會搶走莉可莉絲的。",
+    "en": "I won't take Lycoris away."
+   },
+   {
+    "zh": "我們好好相處吧？",
+    "en": "Let's get along, okay?"
+   }
+  ],
+  "100413015": [
+   {
+    "zh": " 我知道了，我相信你。",
+    "en": " I understand—I believe you."
+   },
+   {
+    "zh": "抱歉，我做不到。",
+    "en": "Sorry—I can't do it."
+   }
+  ],
+  "100416034": [
+   {
+    "zh": "也許會喜歡。",
+    "en": "Maybe you'll like it."
+   },
+   {
+    "zh": "我不知道。",
+    "en": "I don't know."
+   }
+  ],
+  "63600127": [
+   {
+    "zh": "必須得救救他們 ！",
+    "en": "I have to save them!"
+   },
+   {
+    "zh": "那是食人蟾蜍嗎……",
+    "en": "Is that a man-eating toad…?"
+   }
+  ],
+  "63600348": [
+   {
+    "zh": "要說沒有的話是騙人的……",
+    "en": "It'd be a lie to say there isn't…"
+   },
+   {
+    "zh": "我才不會做這種事！",
+    "en": "I'd never do such a thing!"
+   }
+  ],
+  "63600514": [
+   {
+    "zh": "碧翠子。是我的妹妹。",
+    "en": "Beako. She's my little sister."
+   },
+   {
+    "zh": "她叫碧翠絲。是個很厲害的精靈。",
+    "en": "Her name is Beatrice. She's an amazing spirit."
+   }
+  ],
+  "63600633": [
+   {
+    "zh": "聽你們這麼一說，我倒是想嘗嘗了。",
+    "en": "Hearing you say that makes me want to try it."
+   },
+   {
+    "zh": " 不，我就算了……。",
+    "en": " No—I'll pass…"
+   }
+  ],
+  "63600734": [
+   {
+    "zh": " 森林深處挺危險的，要找回來恐怕會比較困難。",
+    "en": " The deep forest is dangerous; finding it again will probably be difficult."
+   },
+   {
+    "zh": " 我這就去幫你取回來。所以不要再哭了。",
+    "en": " I'll go get it back for you. So stop crying."
+   }
+  ],
+  "63600915": [
+   {
+    "zh": "從炒蔬菜開始吃吧！",
+    "en": "Let's start with the stir-fried vegetables!"
+   },
+   {
+    "zh": " 從肉餡白菜卷開始吃吧。",
+    "en": " Let's start with the meat-stuffed cabbage rolls."
+   }
+  ],
+  "63601244": [
+   {
+    "zh": "姑且把能吃的部分先吃掉吧。",
+    "en": "Let's just eat the edible parts for now."
+   },
+   {
+    "zh": " 要不然重新做一下午飯……？",
+    "en": " Or should we remake lunch…?"
+   }
+  ],
+  "63601323": [
+   {
+    "zh": "不要把我和這種人相提並論啊！",
+    "en": "Don't lump me together with someone like that!"
+   },
+   {
+    "zh": " 異世界的女騎士難道都是像她一樣的傢伙嗎？",
+    "en": " Are all otherworld female knights like her?"
+   }
+  ],
+  "63601532": [
+   {
+    "zh": "……這聽起來也不錯。",
+    "en": "…That doesn't sound bad either."
+   },
+   {
+    "zh": " 不，我還是算了。",
+    "en": " No—I'll pass after all."
+   }
+  ],
+  "63601728": [
+   {
+    "zh": "我有找到一根魔法少女風的手杖。",
+    "en": "I did find a magical-girl-style wand."
+   },
+   {
+    "zh": " 我倒是找到了比基尼鎧甲……？",
+    "en": " I did find bikini armor…?"
+   }
+  ],
+  "63601926": [
+   {
+    "zh": "既然如此的話，那就跑吧！",
+    "en": "If that's how it is—run!"
+   },
+   {
+    "zh": " 好，那就迎擊吧！",
+    "en": " All right—let's meet them head-on!"
+   }
+  ],
+  "63602022": [
+   {
+    "zh": "只有打了！",
+    "en": "We have no choice but to fight!"
+   },
+   {
+    "zh": " 有沒有不吵醒它們而偷偷通信的辦法呢？",
+    "en": " Is there a way to communicate secretly without waking them?"
+   }
+  ],
+  "63602221": [
+   {
+    "zh": "好，那就去調查一下吧。",
+    "en": "All right—let's go investigate."
+   },
+   {
+    "zh": "先回家討論作戰計畫吧。",
+    "en": "Let's go home first and discuss the plan."
+   }
+  ],
+  "63602414": [
+   {
+    "zh": "總之先解決鬼魂吧！",
+    "en": "First, let's deal with the ghosts!"
+   },
+   {
+    "zh": "偷偷潛入城堡偵查吧！",
+    "en": "Let's sneak into the castle and scout!"
+   }
+  ],
+  "63602711": [
+   {
+    "zh": "今天就先回去吧。",
+    "en": "Let's head back for today."
+   },
+   {
+    "zh": "再偵查一下吧？",
+    "en": "Let's scout a little more?"
+   }
+  ],
+  "63602944": [
+   {
+    "zh": "好，那就潛入吧！",
+    "en": "All right—let's sneak in!"
+   },
+   {
+    "zh": "再觀察一下吧。",
+    "en": "Let's observe a little longer."
+   }
+  ],
+  "63603053": [
+   {
+    "zh": "大家齊心協力一定會有辦法的！",
+    "en": "If we all work together, there must be a way!"
+   },
+   {
+    "zh": "沒問題的，復活怪必定很弱是定律！",
+    "en": "It's fine—it's a rule that revived monsters are always weak!"
+   }
+  ],
+  "63603118": [
+   {
+    "zh": "讓羅茲瓦爾幫忙研究一下吧。",
+    "en": "Let's have Roswaal help research it."
+   },
+   {
+    "zh": "讓碧翠子看看吧。",
+    "en": "Let's have Beako take a look."
+   }
+  ],
+  "63603314": [
+   {
+    "zh": "是帕克進入發魔期了嗎？",
+    "en": "Is Puck in his magic flare period?"
+   },
+   {
+    "zh": "阿克婭，你是不是幹了什麼？",
+    "en": "Aqua, did you do something?"
+   }
+  ],
+  "63603520": [
+   {
+    "zh": "立刻跪下？",
+    "en": "Kneel immediately?"
+   },
+   {
+    "zh": "為什麼要跪下？！",
+    "en": "Why should I kneel?!"
+   }
+  ],
+  "63603623": [
+   {
+    "zh": "帕克，你能搞定嗎？",
+    "en": "Puck, can you handle it?"
+   },
+   {
+    "zh": "愛蜜莉雅炭能說服他嗎？",
+    "en": "Can Emilia-tan persuade him?"
+   }
+  ],
+  "63603847": [
+   {
+    "zh": "我們從另一個方向繞過去！",
+    "en": "Let's go around from the other direction!"
+   },
+   {
+    "zh": "和真，你有什麼好點子嗎？",
+    "en": "Kazuma, do you have any good ideas?"
+   }
+  ],
+  "63603922": [
+   {
+    "zh": "阿克婭，你想想辦法啊。",
+    "en": "Aqua, think of something."
+   },
+   {
+    "zh": "這邊的世界也不輕鬆啊。",
+    "en": "This world isn't easy either."
+   }
+  ],
+  "63604221": [
+   {
+    "zh": "一定還能再見的。",
+    "en": "We'll definitely meet again."
+   },
+   {
+    "zh": "下次我們去那個世界見面吧。",
+    "en": "Next time, let's meet in that world."
+   }
+  ]
  }
 }

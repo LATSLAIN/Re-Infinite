@@ -50,11 +50,11 @@ button:hover { border-color: var(--accent); }
 #bg-img-next { z-index: 0; transition: opacity 0.6s ease; }
 #bg-name { color: var(--dim); font-size: 13px; border: 1px dashed var(--line); padding: 10px 16px; border-radius: 8px; }
 #portraits { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; padding: 0 6%; z-index: 2; }
-.slot { height: 72%; display: flex; align-items: flex-end; justify-content: center; opacity: 0;
+.slot { height: 76%; display: flex; align-items: flex-end; justify-content: center; opacity: 0;
   transform: translateY(14px); transition: opacity .45s ease, transform .45s ease, filter .45s ease; }
 .slot.on { opacity: 1; transform: none; }
 .slot.dim { filter: brightness(.42) saturate(.5); }
-.portrait-img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: crisp-edges; }
+.portrait-img { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
 .speaker-mark { display: none; font-style: normal; font-size: 11px; color: #06121d; background: var(--accent);
   border-radius: 999px; padding: 2px 8px; margin-bottom: 8px; pointer-events: none; }
 .slot.speaking .speaker-mark { display: inline-block; }

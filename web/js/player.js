@@ -121,11 +121,15 @@ export class StoryPlayer {
     this.state = "idle";
 
     // persisted scene fields
+    const sceneChanged = beat.scene && beat.scene !== this.bg;
     if (beat.scene) this.bg = beat.scene;
     if (beat.music) this.music = beat.music;
+    // lihui present -> stage exactly (nil = clear that slot); absent -> persist,
+    // EXCEPT a background change re-stages the scene (clears slots). The client
+    // persists forever, but a new background with stale portraits looks wrong.
     const nextLihui = Array.isArray(beat.lihui)
       ? [0, 1, 2].map(i => beat.lihui[i] ?? null)
-      : this.lihui;
+      : (sceneChanged ? [null, null, null] : this.lihui);
 
     // scene effects -> effect layer (names only until Phase 2 assets exist)
     const effects = Array.isArray(beat.scene_effect) ? beat.scene_effect.filter(Boolean) : [];
@@ -171,7 +175,7 @@ export class StoryPlayer {
     // branching
     if (shallow.choices) {
       this.state = "choices";
-      this.view.onChoices?.(shallow.choices, (picked) => this.pickChoice(picked));
+      this.view.onChoices?.(shallow.choices, (picked) => this.pickChoice(picked), shallow.id);
       return;
     }
 
@@ -195,8 +199,23 @@ export class StoryPlayer {
     const target = targets[index];
     if (target === undefined || target === null) return this.advance();
     this.view.onBranch?.(beat.id, index, targets[index]);
-    // a branch target is rewritten as an appended chain segment
-    this.chain = this.chain.slice(0, this.idx + 1).concat([target]);
+    // splice the branch target AND its continuation chain into the running
+    // chain, so the story keeps playing after the choice instead of ending.
+    const continuation = [target];
+    const seen = new Set([target]);
+    let cur = target;
+    while (true) {
+      const nb = this.beatOf(cur);
+      if (!nb) break;
+      const nt = nb.next;
+      const nextId = Array.isArray(nt) ? nt[0] : nt;
+      if (nextId === undefined || nextId === null || seen.has(nextId)) break;
+      seen.add(nextId);
+      continuation.push(nextId);
+      cur = nextId;
+      if (continuation.length > 5000) break;  // safety
+    }
+    this.chain = this.chain.slice(0, this.idx + 1).concat(continuation);
     this.idx += 1;
     this.renderBeat();
   }

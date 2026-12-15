@@ -43,6 +43,7 @@ def is_cjk(s: str) -> bool:
 def build(orig_dir: Path, trans_dir: Path):
     out: dict[str, list] = {}
     names: dict[str, str] = {}
+    choices_map: dict[str, list] = {}
     stats = {"beats": 0, "beats_with_en": 0, "lines": 0, "lines_translated": 0,
              "names": 0, "names_translated": 0}
 
@@ -87,7 +88,25 @@ def build(orig_dir: Path, trans_dir: Path):
                     names[name] = en_name
                     stats["names_translated"] += 1
 
+            # choice options (branch labels)
+            zh_choices = beat.get("choices")
+            if isinstance(zh_choices, list) and zh_choices:
+                en_choices = (en_beat or {}).get("choices") if isinstance(en_beat, dict) else None
+                if isinstance(en_choices, list) and len(en_choices) == len(zh_choices):
+                    pairs = []
+                    has_en = False
+                    for zc, ec in zip(zh_choices, en_choices):
+                        if ec and ec != zc:
+                            has_en = True
+                            pairs.append({"zh": zc, "en": ec})
+                        else:
+                            pairs.append({"zh": zc, "en": zc})
+                    if has_en:
+                        choices_map[k] = pairs
+
     out["_names"] = names
+    out["_choices"] = choices_map
+    stats["choice_sets"] = len(choices_map)
     return out, stats
 
 
@@ -114,6 +133,7 @@ def main():
     print(f"lines: {s['lines_translated']}/{s['lines']} "
           f"({100 * s['lines_translated'] / max(1, s['lines']):.1f}%)")
     print(f"speaker names: {s['names_translated']}/{s['names']}")
+    print(f"choice sets translated: {s.get('choice_sets', 0)}")
     print(f"wrote {args.out} ({args.out.stat().st_size / 1e6:.1f} MB)")
     return 0
 
