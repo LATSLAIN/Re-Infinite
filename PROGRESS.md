@@ -167,3 +167,33 @@ All kinds ≥96% coverage. The player now has full scene, portrait, voice, sound
 - `ad9cf5b` BGM: all 47 BGMs exported
 
 **Tests**: 9/9 passing (`python3 tests/test_extract.py`)
+---
+
+## Player bugfix round (all 10 items)
+
+1. **Sprites unload on scene change** — absent `lihui` used to persist forever
+   (client semantics); a background change now re-stages the slots, so the
+   store clerk disappears when the scene moves on. Explicit `lihui` still
+   stages exactly (nil slot = cleared).
+2. **Chinese flash before English** — lines are now translated before the
+   typewriter starts, so only the target language is ever displayed.
+3. **Auto mode** — verified advancing without input (playthrough assertion).
+4. **Choices translated** — 240 choice sets extracted into `i18n/_choices`;
+   the choice UI renders in the current language.
+5. **Effect badges** — scene_effect debug labels only render with `?fx=1`.
+6. **Choice freeze** — picking a branch splices in the target's continuation
+   chain, so the story keeps playing instead of ending at the branch.
+7. **Sprite sizing** — portraits height-fill their slot, bottom-anchored,
+   consistent across sprites (~530x670 busts).
+8. **Battle-only chapters/sections** — hidden from library and section lists.
+9. **Auto self-test** — `?section=<id>&selftest=1` plays to a beat with text +
+   a portrait and asserts: boot, player, dialogue text, textbox visibility,
+   translated nameplate, sprite assignment, sprite/background image loads,
+   no JS errors. All PASS (verified in headless Firefox).
+10. **Full playthrough verification** — `tests/playthrough.mjs` plays every
+    story section (243) and extra flow (169) through the real viewAdapter:
+    28,700 beats, 28,440 text beats (28,217 English), 5,249 choices — all
+    clean, 0 undocumented missing assets, auto + choice continuation PASS.
+
+**Tests**: `python3 tests/test_extract.py` 9/9 · `node tests/playthrough.mjs`
+ALL CHECKS PASSED · `node tests/player_dom_smoke.mjs` 7/7.
