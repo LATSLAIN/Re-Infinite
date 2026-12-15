@@ -18,18 +18,24 @@ const store = {
 };
 
 let data = null;
+let i18n = null;
 let player = null;
 let session = null;   // {kind:'section'|'extra', group?, id}
+let currentLang = "zh";  // "zh" | "en" | "jp"
 
 // ---------------------------------------------------------------- data boot
 async function boot() {
-  const [beats, chapters, assets] = await Promise.all([
+  const [beats, chapters, assets, i18nData] = await Promise.all([
     store.json("/data/beats.json"),
     store.json("/data/chapters.json"),
     store.json("/data/assets.json"),
+    store.json("/data/i18n/en.json").catch(() => ({})),
   ]);
   data = { beats, chapters, assets };
+  i18n = i18nData;
   renderLibrary();
+  currentLang = localStorage.getItem("re0-story/lang") || "zh";
+  updateLangUI();
   const save = store.load();
   if (save?.session) toast(`存檔已找到：${save.session.id}（選單 LOAD 讀取）`);
 }
@@ -278,7 +284,7 @@ function viewAdapter() {
       if (!last) return;
       const box = $("#dialogue");
       box.innerHTML = "";
-      box.appendChild(renderRich(text));
+      box.appendChild(renderRichTranslated(b.id, b.lines.length - 1, text));
     },
     onTextStart() { $("#next-mark").style.visibility = "hidden"; },
     onTextDone() { $("#next-mark").style.visibility = "visible"; },
@@ -286,7 +292,8 @@ function viewAdapter() {
       const box = $("#textbox");
       box.classList.remove("hidden");
       $("#next-mark").style.visibility = "visible";
-      $("#dialogue").innerHTML = `<span class="mono">（無台詞 · beat ${id}）</span>`;
+      const msg = getTranslatedLine(id, 0, `（無台詞 · beat ${id}）`);
+      $("#dialogue").innerHTML = `<span class="mono">${esc(msg)}</span>`;
     },
     onWait(seconds) {
       const ind = $("#wait-indicator");
@@ -345,6 +352,29 @@ function renderRich(text) {
   return span;
 }
 
+// Get translated line for current beat and line index
+function getTranslatedLine(beatId, lineIdx, originalText) {
+  if (!i18n || currentLang === "zh") return originalText;
+  const beatI18n = i18n[String(beatId)];
+  if (!beatI18n || !beatI18n[lineIdx]) return originalText;
+  return beatI18n[lineIdx][currentLang] || beatI18n[lineIdx].en || originalText;
+}
+
+// Modified renderRich with translation support
+function renderRichTranslated(beatId, lineIdx, text) {
+  const translated = getTranslatedLine(beatId, lineIdx, text);
+  const span = document.createElement("span");
+  if (isMonologue(text)) span.className = "mono";
+  for (const seg of parseRichText(translated)) {
+    const s = document.createElement(seg.italic ? "i" : "span");
+    if (seg.bold) s.style.fontWeight = "700";
+    if (seg.color) s.style.color = seg.color;
+    s.textContent = seg.t;
+    span.appendChild(s);
+  }
+  return span;
+}
+
 // ---------------------------------------------------------------- controls
 function show(viewId) {
   $$(".view").forEach(v => v.classList.add("hidden"));
@@ -379,6 +409,29 @@ function toast(msg) {
   t.classList.remove("hidden");
   clearTimeout(t._timer);
   t._timer = setTimeout(() => t.classList.add("hidden"), 2600);
+}
+
+function setLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem("re0-story/lang", lang);
+  updateLangUI();
+  // Re-render current line if in player
+  if (player && !$("#view-player").classList.contains("hidden")) {
+    const b = player.beat;
+    if (b && b.lines && b.lines.length) {
+      const box = $("#dialogue");
+      box.innerHTML = "";
+      box.appendChild(renderRichTranslated(b.id, b.lines.length - 1, b.lines[b.lines.length - 1]));
+    }
+  }
+}
+
+function updateLangUI() {
+  const labels = { zh: "中文", en: "English", jp: "日本語" };
+  $("#lang-current").textContent = labels[currentLang] || currentLang;
+  $$("#lang-menu button").forEach(btn => {
+    btn.classList.toggle("on", btn.dataset.lang === currentLang);
+  });
 }
 
 const ESC_MAP = { "&": "&amp;", "<": "<lt;", ">": ">gt;", '"': ""quot;" };
@@ -424,6 +477,9 @@ $("#speed-select").onchange = (e) => {
   if (!player) return;
   const v = Number(e.target.value);
   player.speedIdx = Math.max(0, SPEED_LEVELS.indexOf(v));
+};
+$("#lang-select").onchange = (e) => {
+  setLanguage(e.target.value);
 };
 
 // ---------------------------------------------------------------- keyboard
