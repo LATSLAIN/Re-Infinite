@@ -1,10 +1,8 @@
 // App wiring: data loading, views (library/sections/player), DOM adapter for
 // the engine, keyboard, backlog, save/load.
 import { StoryPlayer, SPEED_LEVELS, SPEAK_HILIGHT, isMonologue, parseRichText } from "./player.js";
-
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
-
 const store = {
   async json(path) {
     const r = await fetch(path);
@@ -16,16 +14,13 @@ const store = {
     try { return JSON.parse(localStorage.getItem("re0-story/save")); } catch { return null; }
   },
 };
-
 let data = null;
 let i18n = null;
 let i18nSections = null;   // zh section name -> en
 let player = null;
 let session = null;   // {kind:'section'|'extra', group?, id}
 let currentLang = localStorage.getItem("re0-story/lang") || "en";  // "zh" | "en" | "jp"
-
 // ---------------------------------------------------------------- data boot
-
 async function boot() {
   try {
     console.log("[boot] loading data...");
@@ -117,7 +112,6 @@ async function boot() {
     document.body.innerHTML = `<pre style="color:#f88;padding:20px">Boot error:\n${err.message}\n\n${err.stack}</pre>`;
   }
 }
-
 // ---------------------------------------------------------------- library
 function renderLibrary() {
   const books = $("#books");
@@ -154,28 +148,46 @@ function renderLibrary() {
     book.appendChild(grid);
     books.appendChild(book);
   }
+  // extra story flows: intimacy grouped by character, others by group name
   for (const [group, entries] of Object.entries(data.chapters.extra_stories ?? {})) {
-    const sec = document.createElement("div");
-    sec.className = "book";
-    sec.innerHTML = `<h2>${group.toUpperCase()}</h2>`;
-    const grid = document.createElement("div");
-    grid.className = "chapter-grid";
-    const seen = new Set();
+    const byChar = new Map();
     for (const e of entries) {
-      if (!e || seen.has(e.id)) continue;
-      seen.add(e.id);
-      const btn = document.createElement("button");
-      btn.className = "chapter-card";
-      btn.innerHTML = `<b>${esc(e.name ?? e.id)}</b><small>${e.beat_count} beats</small>`;
-      btn.onclick = () => startExtra(group, e.id);
-      grid.appendChild(btn);
+      let key;
+      if (group === "intimacy") {
+        key = (e.role_name ? (i18n?._names?.[e.role_name] ?? e.role_name) : null)
+          ?? (currentLang === "zh" ? "其他" : "Other");
+      } else {
+        key = group === "detec_interactive" ? (currentLang === "zh" ? "互動劇情" : "Interactive")
+          : group;
+      }
+      if (!byChar.has(key)) byChar.set(key, []);
+      byChar.get(key).push(e);
     }
-    sec.appendChild(grid);
-    books.appendChild(sec);
+    for (const [charName, flows] of byChar) {
+      const sec = document.createElement("div");
+      sec.className = "book";
+      const groupLabel = group === "intimacy"
+        ? (currentLang === "zh" ? "好感度劇情" : "Intimacy")
+        : "";
+      sec.innerHTML = `<h2>${esc(charName)}${groupLabel ? ` · ${groupLabel}` : ""}</h2>`;
+      const grid = document.createElement("div");
+      grid.className = "chapter-grid";
+      const seen = new Set();
+      for (const e of flows) {
+        if (!e || seen.has(e.id)) continue;
+        seen.add(e.id);
+        const btn = document.createElement("button");
+        btn.className = "chapter-card";
+        btn.innerHTML = `<b>${esc(e.name ?? e.id)}</b><small>${e.beat_count} beats</small>`;
+        btn.onclick = () => startExtra(group, e.id);
+        grid.appendChild(btn);
+      }
+      sec.appendChild(grid);
+      books.appendChild(sec);
+    }
   }
   show("view-library");
 }
-
 // ---------------------------------------------------------------- sections
 function renderSections(cid) {
   const ch = data.chapters.chapters[cid];
@@ -202,10 +214,8 @@ function renderSections(cid) {
   }
   show("view-sections");
 }
-
 // ---------------------------------------------------------------- player
 const beatOf = (id) => data.beats[String(id)];
-
 function startSection(sid) {
   const sec = data.chapters.sections[sid];
   const chain = sec.chains.story;
@@ -213,14 +223,12 @@ function startSection(sid) {
   session = { kind: "section", id: sid };
   playChain(chain.order, chain.order[0]);
 }
-
 function startExtra(group, entryId) {
   const e = (data.chapters.extra_stories[group] ?? []).find(x => x.id === entryId);
   if (!e) return;
   session = { kind: "extra", group, id: entryId };
   playChain(e.beats, e.beats[0]);
 }
-
 function playChain(chain, fromBeat) {
   show("view-player");
   const at = Math.max(0, chain.indexOf(fromBeat));
@@ -229,7 +237,6 @@ function playChain(chain, fromBeat) {
   player.start(at);
   updateAutoSkipButtons();
 }
-
 // Asset URL helpers
 function assetUrl(kind, name) {
   if (!name) return "";
@@ -242,13 +249,11 @@ function assetUrl(kind, name) {
   if (kind === "chapter_icon") return `${base}/chapter_icon/${encodeURIComponent(name)}.png`;
   return "";
 }
-
 // DOM adapter for the engine
 function viewAdapter() {
   let currentBg = null;
   let bgFadeTimer = null;
   let prevLihui = [null, null, null];
-
   return {
     _currentBeatId: null,
     _currentBeatLines: null,
@@ -287,7 +292,6 @@ function viewAdapter() {
           currentBg = b.scene;
         }
       }
-
       // --- Portraits with enter/exit transitions ---
       const hilight = b.speek ? (SPEAK_HILIGHT[b.speek] ?? []) : [];
       $$("#portraits .slot").forEach((slot, i) => {
@@ -315,7 +319,9 @@ function viewAdapter() {
           // Enter kinds animate a portrait that is present; exit kinds only
           // apply when the slot is being cleared (client semantics).
           const effect = b.lihui_effect?.[i];
-          if (name && effect && Array.isArray(effect) && effect[0] !== undefined) {
+          // only animate when the portrait in this slot actually changes —
+          // re-running transitions on a persisting sprite makes it "jump"
+          if (name && name !== prevName && effect && Array.isArray(effect) && effect[0] !== undefined) {
             const [kind, time = 0.5, delay = 0] = effect;
             const ENTER_KINDS = new Set([0, 1, 2, 5, 6, 9, 11, 12, 13, 15, 16, 17]);
             if (!ENTER_KINDS.has(kind)) {
@@ -351,10 +357,8 @@ function viewAdapter() {
           slot.style.transform = "";
         }
       });
-
       // Store current lihui for next beat's transitions
       prevLihui = (b.lihui && Array.isArray(b.lihui)) ? [...b.lihui] : [null, null, null];
-
       // --- Scene Effects (scene_effect -> ui_effect kinds) ---
       const effectsContainer = $("#effects");
       effectsContainer.innerHTML = "";
@@ -396,14 +400,12 @@ function viewAdapter() {
           }
         });
       }
-
       // --- Text box ---
       const box = $("#textbox");
       box.classList.toggle("hidden", b.isWait || b.dialog === 0);
       box.classList.toggle("staging", !b.isWait && b.dialog === 0);
       $("#wait-indicator").classList.toggle("hidden", !b.isWait);
       $("#choices").classList.add("hidden");
-
       // --- Nameplate (speaker, translated; narration shows the aside label) ---
       const nplate = $("#nameplate");
       const speaker = getTranslatedName(b.name);
@@ -414,13 +416,11 @@ function viewAdapter() {
         nplate.textContent = currentLang === "zh" ? "旁白" : "Narration";
         nplate.classList.add("narration");
       }
-
       // Translate lines up-front so the typewriter animates the target
       // language directly (no Chinese flash before English pops in)
       if (b.lines && b.lines.length && currentLang !== "zh") {
         b.lines = b.lines.map((l, i) => getTranslatedLine(b.id, i, l));
       }
-
       // --- Voice ---
       const voiceAudio = $("#voice-audio");
       if (b.voice) {
@@ -432,7 +432,6 @@ function viewAdapter() {
         voiceAudio.src = "";
         tag("#tag-voice", null);
       }
-
       // --- BGM with crossfade ---
       const bgmAudio = $("#bgm-audio");
       if (b.music) {
@@ -467,7 +466,6 @@ function viewAdapter() {
       } else {
         tag("#tag-bgm", null);
       }
-
       // --- Sound effects ---
       if (b.sound && Array.isArray(b.sound)) {
         b.sound.forEach(snd => {
@@ -481,7 +479,6 @@ function viewAdapter() {
           }
         });
       }
-
       $("#beat-label").textContent = b.label;
       this._currentBeatId = b.id;
       this._currentBeatLines = b.lines;
@@ -542,7 +539,6 @@ function viewAdapter() {
     onChainEnd() { toast("本章節結束 — Esc 開啟選單"); },
   };
 }
-
 function tag(sel, value) {
   const el = $(sel);
   if (value) { 
@@ -551,7 +547,6 @@ function tag(sel, value) {
     if (i) i.textContent = value;
   } else el.classList.add("hidden");
 }
-
 function renderRich(text) {
   const span = document.createElement("span");
   if (isMonologue(text)) span.className = "mono";
@@ -564,7 +559,6 @@ function renderRich(text) {
   }
   return span;
 }
-
 // Get translated line for current beat and line index
 function getTranslatedLine(beatId, lineIdx, originalText) {
   if (!i18n || currentLang === "zh") return originalText;
@@ -574,21 +568,18 @@ function getTranslatedLine(beatId, lineIdx, originalText) {
   const t = entry[currentLang];
   return (t && t !== entry.zh) ? t : originalText;
 }
-
 // Translate a speaker display name ("" / 0 / null = narration)
 function getTranslatedName(name) {
   if (name === null || name === undefined || name === 0 || name === "") return null;
   if (currentLang === "zh" || !i18n || !i18n._names) return name;
   return i18n._names[name] ?? name;
 }
-
 // Translate a section/chapter display name
 function getTranslatedSection(name) {
   if (!name) return name;
   if (currentLang === "zh" || !i18nSections) return name;
   return i18nSections[name] ?? name;
 }
-
 // Modified renderRich with translation support
 function renderRichTranslated(beatId, lineIdx, text) {
   const translated = getTranslatedLine(beatId, lineIdx, text);
@@ -603,19 +594,16 @@ function renderRichTranslated(beatId, lineIdx, text) {
   }
   return span;
 }
-
 // ---------------------------------------------------------------- controls
 function show(viewId) {
   $$(".view").forEach(v => v.classList.add("hidden"));
   $("#" + viewId).classList.remove("hidden");
 }
-
 function updateAutoSkipButtons() {
   $("#btn-auto").classList.toggle("on", !!player?.auto);
   $("#btn-skip").classList.toggle("on", !!player?.skip);
   $("#speed-select").value = String(player?.speedMultiplier ?? 1);
 }
-
 function openBacklog() {
   const list = $("#backlog-list");
   list.innerHTML = "";
@@ -635,7 +623,6 @@ function openBacklog() {
   }
   $("#backlog").classList.remove("hidden");
 }
-
 function toast(msg) {
   const t = $("#toast");
   t.textContent = msg;
@@ -643,7 +630,6 @@ function toast(msg) {
   clearTimeout(t._timer);
   t._timer = setTimeout(() => t.classList.add("hidden"), 2600);
 }
-
 function setLanguage(lang) {
   currentLang = lang;
   localStorage.setItem("re0-story/lang", lang);
@@ -658,7 +644,6 @@ function setLanguage(lang) {
     }
   }
 }
-
 function updateLangUI() {
   const labels = { zh: "中文", en: "English", jp: "日本語" };
   const langCurrent = $("#lang-current");
@@ -666,16 +651,12 @@ function updateLangUI() {
   const langSelect = $("#lang-select");
   if (langSelect) langSelect.value = currentLang;
 }
-
-const ESC_MAP = new Map([[38, String.fromCharCode(38)+String.fromCharCode(97)+"mp;"],[60,String.fromCharCode(60)+"lt;"],[62,String.fromCharCode(62)+"gt;"],[34,String.fromCharCode(34)+"quot;"]]);
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ESC_MAP.get(c.charCodeAt(0)) ?? c); }
-
+function esc(s) { const A = String.fromCharCode(38); return String(s).replace(/&/g, A + "amp;").replace(/</g, A + "lt;").replace(/>/g, A + "gt;").replace(/"/g, A + "quot;"); }
 function saveGame() {
   if (!player || !session) return toast("no active session");
   store.save({ session, idx: player.idx, at: Date.now() });
   toast("saved");
 }
-
 function loadGame() {
   const save = store.load();
   if (!save?.session) return toast("no save found");
@@ -692,12 +673,10 @@ function loadGame() {
   $("#menu").classList.add("hidden");
   toast("loaded");
 }
-
 // ---------------------------------------------------------------- wiring
 $("#btn-auto").onclick = () => { if (player) { player.auto = !player.auto; updateAutoSkipButtons(); } };
 $("#btn-skip").onclick = () => { if (player) { player.skip = !player.skip; updateAutoSkipButtons(); } };
 $("#btn-log").onclick = openBacklog;
-
 // HIDE toggle: hides textbox + media tags (background/portraits stay visible);
 // next tap re-shows. Matches client onHide()/onNext(isHide) behavior.
 let uiHidden = false;
@@ -731,7 +710,6 @@ $("#speed-select").onchange = (e) => {
 $("#lang-select").onchange = (e) => {
   setLanguage(e.target.value);
 };
-
 // ---------------------------------------------------------------- keyboard
 window.addEventListener("keydown", (e) => {
   if ($("#view-player").classList.contains("hidden")) return;
@@ -757,7 +735,6 @@ window.addEventListener("keydown", (e) => {
       break;
   }
 });
-
 boot().catch(err => {
   document.body.innerHTML =
     `<pre style="color:#f88;padding:20px">failed to load data:\n${esc(err.message)}\n\nRun: python3 tools/extract_story.py</pre>`;

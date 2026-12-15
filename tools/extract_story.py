@@ -555,10 +555,21 @@ EXTRA_STORY_CONFIGS = [
 ]
 
 
+def load_role_names(cfg_dir: Path) -> dict[int, str]:
+    """role_id -> character name (data_role_favour.lua)."""
+    path = cfg_dir / "data_role_favour.lua"
+    if not path.exists():
+        return {}
+    table = load_lua_table(path)
+    return {int(k): v.get("name") for k, v in table.items()
+            if isinstance(v, dict) and v.get("name")}
+
+
 def load_extra_stories(cfg_dir: Path, beats):
     """Story flows that reference beat ids directly, bypassing the section
     tree: character-intimacy stories and interactive/detective stories."""
     out = {}
+    role_names = load_role_names(cfg_dir)
     for key, fname in EXTRA_STORY_CONFIGS:
         entries = []
         path = cfg_dir / fname
@@ -575,6 +586,7 @@ def load_extra_stories(cfg_dir: Path, beats):
                     "id": int(k),
                     "name": v.get("name"),
                     "role_id": v.get("role_id"),
+                    "role_name": role_names.get(v.get("role_id")),
                     "story_id": int(sid),
                     "story_id_des": v.get("story_id_des"),
                     "beats": w["order"],
