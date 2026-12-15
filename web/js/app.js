@@ -57,7 +57,7 @@ async function boot() {
       // ?selftest=1: run a few beats and dump diagnostics to the page
       if (params.get("selftest") === "1") {
         player.speedIdx = 3;
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < (Number(params.get("fast")) || 6); i++) {
           if (player.state === "typing") player.finishLine();
           else player.advance();
         }
