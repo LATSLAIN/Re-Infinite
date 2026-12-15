@@ -98,3 +98,6 @@ button:hover { border-color: var(--accent); }
 .menu-rows { display: grid; gap: 10px; max-width: 320px; }
 .menu-rows label { display: flex; justify-content: space-between; gap: 10px; align-items: center; color: var(--dim); }
 select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+/* HIDE toggle: hides textbox while keeping scene/portraits visible */
+#textbox.force-hidden { display: none !important; }
+#btn-hide.on { border-color: var(--accent); color: var(--accent); }

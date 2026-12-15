@@ -21,7 +21,7 @@ let data = null;
 let i18n = null;
 let player = null;
 let session = null;   // {kind:'section'|'extra', group?, id}
-let currentLang = "zh";  // "zh" | "en" | "jp"
+let currentLang = localStorage.getItem("re0-story/lang") || "en";  // "zh" | "en" | "jp"
 
 // ---------------------------------------------------------------- data boot
 
@@ -42,7 +42,6 @@ async function boot() {
     console.log("[boot] renderLibrary done");
     // Visual confirmation
     document.title = "Re:Zero INFINITY — Loaded";
-    currentLang = localStorage.getItem("re0-story/lang") || "zh";
     updateLangUI();
     const save = store.load();
     if (save?.session) toast(`存檔已找到: ${save.session.id} (選單 LOAD 讀取)`);
@@ -112,18 +111,24 @@ function renderSections(cid) {
   $("#sections-title").textContent = ch.chapter_text ?? `Chapter ${cid}`;
   const list = $("#section-list");
   list.innerHTML = "";
+  let shown = 0;
   for (const sid of ch.section_ids) {
     const sec = data.chapters.sections[sid];
     if (!sec) continue;
     const chain = sec.chains?.story ?? { beat_count: 0 };
+    // story-only viewer: skip battle-only sections entirely
+    if (!chain.beat_count) continue;
     const after = sec.chains?.story_after ?? { beat_count: 0 };
     const btn = document.createElement("button");
-    btn.className = "section-row" + (chain.beat_count ? "" : " no-story");
+    btn.className = "section-row";
     btn.innerHTML = `<span>${esc(sec.name ?? sid)}</span><small>${
-      chain.beat_count ? `${chain.beat_count} beats` : "battle"}${
-      after.beat_count ? ` +${after.beat_count} after` : ""}</small>`;
+      chain.beat_count} beats</small>`;
     btn.onclick = () => startSection(sid);
     list.appendChild(btn);
+    shown++;
+  }
+  if (!shown) {
+    list.innerHTML = '<li style="color:var(--dim)">此章節無劇情</li>';
   }
   show("view-sections");
 }
@@ -178,6 +183,8 @@ function viewAdapter() {
     _currentBeatId: null,
     _currentBeatLines: null,
     onBeat(b) {
+      // auto-clear a stuck HIDE toggle: each new beat re-shows the UI
+      if (uiHidden) toggleHide();
       // --- Background with crossfade ---
       if (b.scene) {
         const nextUrl = assetUrl("scene", b.scene);
@@ -226,99 +233,47 @@ function viewAdapter() {
           img.src = assetUrl("portrait", name);
           img.style.display = "block";
           
-          // Portrait enter/exit transitions based on lihui_effect
+          // Portrait enter/exit transitions based on lihui_effect.
+          // Enter kinds animate a portrait that is present; exit kinds only
+          // apply when the slot is being cleared (client semantics).
           const effect = b.lihui_effect?.[i];
-          if (effect && Array.isArray(effect) && effect[0] !== undefined) {
+          if (name && effect && Array.isArray(effect) && effect[0] !== undefined) {
             const [kind, time = 0.5, delay = 0] = effect;
-            const ms = (time * 1000) || 500;
-            const delayMs = (delay * 1000) || 0;
-            
-            // Reset transition state
-            slot.style.transition = "";
-            slot.style.transform = "";
-            slot.style.opacity = "";
-            img.style.transition = "";
-            img.style.transform = "";
-            img.style.opacity = "";
-            
-            // Apply transition based on kind (matches client lihui_effect kinds)
-            setTimeout(() => {
-              slot.style.transition = `transform ${ms}ms ease, opacity ${ms}ms ease`;
+            const ENTER_KINDS = new Set([0, 1, 2, 5, 6, 9, 11, 12, 13, 15, 16, 17]);
+            if (!ENTER_KINDS.has(kind)) {
+              // exit kind (3/4/7/8/10/14) on a filled slot: no-op, the portrait stays
+            } else {
+              const ms = (time * 1000) || 500;
+              const delayMs = (delay * 1000) || 0;
               img.style.transition = `transform ${ms}ms ease, opacity ${ms}ms ease`;
-              
-              switch (kind) {
-                case 0: // Crossfade (uses previous portrait)
-                  if (prevName) {
+              slot.style.transition = `transform ${ms}ms ease, opacity ${ms}ms ease`;
+              setTimeout(() => {
+                switch (kind) {
+                  case 0: // crossfade
                     img.style.opacity = "0";
-                    setTimeout(() => { img.style.opacity = "1"; }, 50);
-                  }
-                  break;
-                case 1: // Slide in from left
-                  slot.style.transform = "translateX(-100%)";
-                  setTimeout(() => { slot.style.transform = "translateX(0)"; }, 50);
-                  break;
-                case 2: // Slide in from right
-                  slot.style.transform = "translateX(100%)";
-                  setTimeout(() => { slot.style.transform = "translateX(0)"; }, 50);
-                  break;
-                case 3: // Slide out left
-                  slot.style.transform = "translateX(0)";
-                  setTimeout(() => { slot.style.transform = "translateX(-100%)"; }, 50);
-                  break;
-                case 4: // Slide out right
-                  slot.style.transform = "translateX(0)";
-                  setTimeout(() => { slot.style.transform = "translateX(100%)"; }, 50);
-                  break;
-                case 5: // Slide in from top
-                  slot.style.transform = "translateY(-100%)";
-                  setTimeout(() => { slot.style.transform = "translateY(0)"; }, 50);
-                  break;
-                case 6: // Slide in from bottom
-                  slot.style.transform = "translateY(100%)";
-                  setTimeout(() => { slot.style.transform = "translateY(0)"; }, 50);
-                  break;
-                case 7: // Slide out top
-                  slot.style.transform = "translateY(0)";
-                  setTimeout(() => { slot.style.transform = "translateY(-100%)"; }, 50);
-                  break;
-                case 8: // Slide out bottom
-                  slot.style.transform = "translateY(0)";
-                  setTimeout(() => { slot.style.transform = "translateY(100%)"; }, 50);
-                  break;
-                case 9: // Fade in
-                  img.style.opacity = "0";
-                  setTimeout(() => { img.style.opacity = "1"; }, 50);
-                  break;
-                case 10: // Fade out
-                  img.style.opacity = "1";
-                  setTimeout(() => { img.style.opacity = "0"; }, 50);
-                  break;
-                case 11: // Move to slot 1 position
-                case 12: // Move to slot 2 position
-                case 13: // Move to slot 3 position
-                  // Position swap handled by slot order
-                  break;
-                case 14: // Custom move (uses lihui_move)
-                  break;
-                case 15: // Zoom in + center
-                  slot.style.transform = "scale(1.5)";
-                  slot.style.zIndex = "10";
-                  break;
-                case 16: // Zoom out
-                  slot.style.transform = "scale(1)";
-                  slot.style.zIndex = "";
-                  break;
-                case 17: // Pure zoom
-                  img.style.transform = "scale(1.5)";
-                  break;
-              }
-            }, delayMs);
+                    requestAnimationFrame(() => { img.style.opacity = "1"; });
+                    break;
+                  case 1: slot.style.transform = "translateX(-30%)"; requestAnimationFrame(() => { slot.style.transform = "none"; }); break;
+                  case 2: slot.style.transform = "translateX(30%)"; requestAnimationFrame(() => { slot.style.transform = "none"; }); break;
+                  case 5: slot.style.transform = "translateY(-20%)"; requestAnimationFrame(() => { slot.style.transform = "none"; }); break;
+                  case 6: slot.style.transform = "translateY(20%)"; requestAnimationFrame(() => { slot.style.transform = "none"; }); break;
+                  case 9: img.style.opacity = "0"; requestAnimationFrame(() => { img.style.opacity = "1"; }); break;
+                  case 15: slot.style.transform = "scale(1.4)"; break;
+                  case 17: img.style.transform = "scale(1.4)"; break;
+                  default: break; // 11-13 slot moves, 16 restore: no-op staging
+                }
+              }, delayMs);
+            }
           }
         } else {
           img.src = "";
           img.style.display = "none";
+          img.style.opacity = "";
+          img.style.transform = "";
+          slot.style.transform = "";
         }
       });
+
       // Store current lihui for next beat's transitions
       prevLihui = (b.lihui && Array.isArray(b.lihui)) ? [...b.lihui] : [null, null, null];
 
@@ -356,6 +311,17 @@ function viewAdapter() {
       box.classList.toggle("staging", !b.isWait && b.dialog === 0);
       $("#wait-indicator").classList.toggle("hidden", !b.isWait);
       $("#choices").classList.add("hidden");
+
+      // --- Nameplate (speaker, translated; narration shows the aside label) ---
+      const nplate = $("#nameplate");
+      const speaker = getTranslatedName(b.name);
+      if (speaker) {
+        nplate.textContent = speaker;
+        nplate.classList.remove("narration");
+      } else {
+        nplate.textContent = currentLang === "zh" ? "旁白" : "Narration";
+        nplate.classList.add("narration");
+      }
 
       // --- Voice ---
       const voiceAudio = $("#voice-audio");
@@ -503,7 +469,16 @@ function getTranslatedLine(beatId, lineIdx, originalText) {
   if (!i18n || currentLang === "zh") return originalText;
   const beatI18n = i18n[String(beatId)];
   if (!beatI18n || !beatI18n[lineIdx]) return originalText;
-  return beatI18n[lineIdx][currentLang] || beatI18n[lineIdx].en || originalText;
+  const entry = beatI18n[lineIdx];
+  const t = entry[currentLang];
+  return (t && t !== entry.zh) ? t : originalText;
+}
+
+// Translate a speaker display name ("" / 0 / null = narration)
+function getTranslatedName(name) {
+  if (name === null || name === undefined || name === 0 || name === "") return null;
+  if (currentLang === "zh" || !i18n || !i18n._names) return name;
+  return i18n._names[name] ?? name;
 }
 
 // Modified renderRich with translation support
@@ -541,7 +516,7 @@ function openBacklog() {
     const div = document.createElement("div");
     div.className = "entry";
     const name = document.createElement("b");
-    name.textContent = e.name ?? "旁白";
+    name.textContent = getTranslatedName(e.name) ?? (currentLang === "zh" ? "旁白" : "Narration");
     div.appendChild(name);
     div.appendChild(document.createTextNode(e.lines.join("")));
     list.appendChild(div);
@@ -574,10 +549,10 @@ function setLanguage(lang) {
 
 function updateLangUI() {
   const labels = { zh: "中文", en: "English", jp: "日本語" };
-  $("#lang-current").textContent = labels[currentLang] || currentLang;
-  $$("#lang-menu button").forEach(btn => {
-    btn.classList.toggle("on", btn.dataset.lang === currentLang);
-  });
+  const langCurrent = $("#lang-current");
+  if (langCurrent) langCurrent.textContent = labels[currentLang] || currentLang;
+  const langSelect = $("#lang-select");
+  if (langSelect) langSelect.value = currentLang;
 }
 
 const ESC_MAP = new Map([[38, String.fromCharCode(38)+String.fromCharCode(97)+"mp;"],[60,String.fromCharCode(60)+"lt;"],[62,String.fromCharCode(62)+"gt;"],[34,String.fromCharCode(34)+"quot;"]]);
@@ -610,6 +585,23 @@ function loadGame() {
 $("#btn-auto").onclick = () => { if (player) { player.auto = !player.auto; updateAutoSkipButtons(); } };
 $("#btn-skip").onclick = () => { if (player) { player.skip = !player.skip; updateAutoSkipButtons(); } };
 $("#btn-log").onclick = openBacklog;
+
+// HIDE toggle: hides textbox + media tags (background/portraits stay visible);
+// next tap re-shows. Matches client onHide()/onNext(isHide) behavior.
+let uiHidden = false;
+function toggleHide() {
+  uiHidden = !uiHidden;
+  $("#textbox").classList.toggle("force-hidden", uiHidden);
+  $("#media-tags").style.opacity = uiHidden ? "0" : "";
+  $("#btn-hide").classList.toggle("on", uiHidden);
+  $("#btn-hide").textContent = uiHidden ? "SHOW" : "HIDE";
+}
+$("#btn-hide").onclick = toggleHide;
+// tapping the stage while hidden re-shows the UI
+$("#stage").addEventListener("click", () => {
+  if (uiHidden && !$("#choices").classList.contains("hidden")) return;
+  if (uiHidden) { toggleHide(); return false; }
+});
 $("#btn-save").onclick = saveGame;
 $("#btn-load").onclick = loadGame;
 $("#menu-save").onclick = saveGame;
@@ -646,6 +638,7 @@ window.addEventListener("keydown", (e) => {
     case "a": case "A": $("#btn-auto").click(); break;
     case "s": case "S": $("#btn-skip").click(); break;
     case "l": case "L": openBacklog(); break;
+    case "h": case "H": toggleHide(); break;
     case "f": case "F":
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen?.();
