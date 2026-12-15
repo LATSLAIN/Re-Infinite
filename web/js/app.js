@@ -300,8 +300,16 @@ function viewAdapter() {
         slot.classList.toggle("speaking", !!name && hilight.includes(i + 1));
         
         if (name) {
-          img.src = assetUrl("portrait", name);
+          // natural size scaled by stage width vs the 1280px design reference,
+          // so each character keeps their drawn-in relative height
           img.style.display = "block";
+          img.style.width = "";
+          img.style.height = "";
+          img.src = assetUrl("portrait", name);
+          img.onload = () => {
+            const scale = ($("#stage").clientWidth || 1280) / 1280;
+            img.style.width = (img.naturalWidth * scale) + "px";
+          };
           
           // Portrait enter/exit transitions based on lihui_effect.
           // Enter kinds animate a portrait that is present; exit kinds only
@@ -347,31 +355,45 @@ function viewAdapter() {
       // Store current lihui for next beat's transitions
       prevLihui = (b.lihui && Array.isArray(b.lihui)) ? [...b.lihui] : [null, null, null];
 
-      // --- Scene Effects (scene_effect) ---
+      // --- Scene Effects (scene_effect -> ui_effect kinds) ---
       const effectsContainer = $("#effects");
       effectsContainer.innerHTML = "";
+      const showFxDebug = new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("fx") === "1";
       if (b.effects && b.effects.length) {
+        const bgEl = $("#bg-img");
         b.effects.forEach(eid => {
           if (!eid) return;
-          const effectEl = document.createElement("div");
-          effectEl.className = "scene-effect";
-          effectEl.dataset.eid = eid;
-          
-          // Basic visual effects based on ui_effect effect_name (numeric kinds 0-12)
-          // 0=instant, 1/2=slide L/R, 3/4=slide out, 5/6=crossfade, 7=glitch, 8/9=pan, 10/11=zoom, 12=shake
-          // For now, show a visual indicator
-          const kind = eid % 13; // simplified
-          const effectNames = {
-            0: "Cut", 1: "Slide→", 2: "Slide←", 3: "Slide Out→", 4: "Slide Out←",
-            5: "Crossfade", 6: "Crossfade", 7: "Glitch", 8: "Pan→", 9: "Pan↓",
-            10: "Zoom+", 11: "Zoom+", 12: "Shake"
-          };
-          effectEl.textContent = effectNames[kind] || `FX:${eid}`;
-          effectEl.style.cssText = "position:absolute;top:4px;left:4px;padding:2px 6px;background:rgba(0,0,0,.7);color:#7dd3fc;font-size:10px;border-radius:4px;border:1px solid #2a3242;";
-          effectsContainer.appendChild(effectEl);
-          
-          // Auto-remove after estimated duration
-          setTimeout(() => effectEl.remove(), 2000);
+          const meta = data.assets?.effect?.[String(eid)];
+          const raw = meta?.effect_name;
+          const dur = Math.max(300, meta?.transition_ms || 1000);
+          const kind = typeof raw === "number" ? raw
+            : (typeof raw === "string" && raw.trim() !== "" && !isNaN(Number(raw)) ? Number(raw) : null);
+          // numeric kinds = builtin bg transitions/shakes (uistory.lua 736-938)
+          const cls = { 1: "fx-slide-l", 2: "fx-slide-r", 7: "fx-glitch", 8: "fx-pan-x",
+                        9: "fx-pan-y", 10: "fx-zoom", 11: "fx-zoom", 12: "fx-shake" }[kind];
+          if (cls && bgEl) {
+            bgEl.classList.remove("fx-slide-l", "fx-slide-r", "fx-glitch", "fx-pan-x", "fx-pan-y", "fx-zoom", "fx-shake");
+            void bgEl.offsetWidth;  // restart animation
+            bgEl.classList.add(cls);
+            if (kind !== 8 && kind !== 9) setTimeout(() => bgEl.classList.remove(cls), dur + 200);
+          }
+          // named particle effects: white/black toggle flashes (assets pending)
+          if (kind === null && typeof raw === "string") {
+            const lname = raw.toLowerCase();
+            const flash = lname.includes("white") ? "white" : (lname.includes("black") || lname.includes("eye")) ? "black" : null;
+            if (flash) {
+              const f = document.createElement("div");
+              f.className = `fx-flash ${flash}`;
+              effectsContainer.appendChild(f);
+              setTimeout(() => f.remove(), 600);
+            }
+          }
+          if (showFxDebug) {
+            const badge = document.createElement("span");
+            badge.className = "asset-tag";
+            badge.textContent = `${eid}:${raw ?? "?"}`;
+            effectsContainer.appendChild(badge);
+          }
         });
       }
 

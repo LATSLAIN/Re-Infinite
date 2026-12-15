@@ -50,23 +50,23 @@ button:hover { border-color: var(--accent); }
 #bg-img-next { z-index: 0; transition: opacity 0.6s ease; }
 #bg-name { color: var(--dim); font-size: 13px; border: 1px dashed var(--line); padding: 10px 16px; border-radius: 8px; }
 #portraits { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; padding: 0 6%; z-index: 2; }
-.slot { height: 76%; display: flex; align-items: flex-end; justify-content: center; opacity: 0;
+.slot { height: 72%; display: flex; align-items: flex-end; justify-content: center; opacity: 0;
   transform: translateY(14px); transition: opacity .45s ease, transform .45s ease, filter .45s ease; }
 .slot.on { opacity: 1; transform: none; }
 .slot.dim { filter: brightness(.42) saturate(.5); }
-.portrait-img { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
+.portrait-img { width: auto; height: auto; max-width: none; object-fit: contain; }
 .speaker-mark { display: none; font-style: normal; font-size: 11px; color: #06121d; background: var(--accent);
   border-radius: 999px; padding: 2px 8px; margin-bottom: 8px; pointer-events: none; }
 .slot.speaking .speaker-mark { display: inline-block; }
 
-#textbox { z-index: 3; position: absolute; left: 4%; right: 4%; bottom: 3%; background: var(--box);
-  border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px 22px; backdrop-filter: blur(3px);
-  cursor: pointer; min-height: 27%; }
+#textbox { z-index: 3; position: absolute; left: 4%; right: 4%; bottom: 4%; background: var(--box);
+  border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px 14px; backdrop-filter: blur(3px);
+  cursor: pointer; min-height: 14%; }
 #textbox.staging { border-style: dashed; opacity: .96; }
-#nameplate { position: absolute; top: -14px; left: 18px; background: var(--panel); border: 1px solid var(--line);
+#nameplate { position: absolute; top: -12px; left: 12px; background: var(--panel); border: 1px solid var(--line);
   border-radius: 999px; padding: 3px 16px; font-size: 14px; color: var(--accent); }
 #nameplate.narration { color: var(--dim); }
-#dialogue { white-space: pre-wrap; font-size: 19px; line-height: 1.75; color: var(--narration); min-height: 3.4em; }
+#dialogue { white-space: pre-wrap; font-size: 19px; line-height: 1.7; color: var(--narration); min-height: 3.4em; }
 #dialogue .mono { color: var(--dim); font-style: italic; }
 #next-mark { position: absolute; right: 16px; bottom: 8px; color: var(--dim); animation: bob 1s infinite; }
 @keyframes bob { 50% { transform: translateY(4px); } }
@@ -101,3 +101,51 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
 /* HIDE toggle: hides textbox while keeping scene/portraits visible */
 #textbox.force-hidden { display: none !important; }
 #btn-hide.on { border-color: var(--accent); color: var(--accent); }
+
+/* ---- scene effects (scene_effect numeric kinds from ui_effect) ---- */
+@keyframes fx-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 3px); }
+  40% { transform: translate(5px, -4px); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(3px, 4px); }
+}
+@keyframes fx-zoom-in {
+  from { transform: scale(1); }
+  to { transform: scale(1.18); }
+}
+@keyframes fx-pan-x {
+  from { transform: translateX(-4%); }
+  to { transform: translateX(4%); }
+}
+@keyframes fx-pan-y {
+  from { transform: translateY(4%); }
+  to { transform: translateY(-4%); }
+}
+@keyframes fx-slide-in-left {
+  from { transform: translateX(-40%); opacity: .4; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes fx-slide-in-right {
+  from { transform: translateX(40%); opacity: .4; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes fx-glitch {
+  0% { filter: none; }
+  25% { filter: hue-rotate(90deg) saturate(2); }
+  50% { filter: invert(.1) hue-rotate(-60deg); }
+  75% { filter: saturate(3) contrast(1.4); }
+  100% { filter: none; }
+}
+.fx-shake { animation: fx-shake .5s ease-in-out; }
+.fx-zoom { animation: fx-zoom-in 1s ease-out forwards; }
+.fx-pan-x { animation: fx-pan-x 2s ease-in-out infinite alternate; }
+.fx-pan-y { animation: fx-pan-y 2s ease-in-out infinite alternate; }
+.fx-slide-l { animation: fx-slide-in-left .6s ease-out; }
+.fx-slide-r { animation: fx-slide-in-right .6s ease-out; }
+.fx-glitch { animation: fx-glitch .6s steps(4) ; }
+/* flash overlays for named effects (plot_white_toggle / plot_black_toggle) */
+.fx-flash { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
+.fx-flash.white { background: #fff; animation: fx-fade .5s ease-out forwards; }
+.fx-flash.black { background: #000; animation: fx-fade .5s ease-out forwards; }
+@keyframes fx-fade { from { opacity: .9; } to { opacity: 0; } }
