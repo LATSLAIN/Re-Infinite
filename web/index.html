@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Re:Zero INFINITY — Story Viewer</title>
 <link rel="stylesheet" href="/styles.css">
+<script>
+  // Debug/screenshot aid: with ?shot=1, hold the load event until boot() has
+  // finished rendering (a pending <img> keeps load from firing).
+  if (location.search.includes("shot=1")) {
+    const blocker = document.createElement("img");
+    blocker.src = "/slow4000";
+    document.documentElement.appendChild(blocker);
+    setInterval(() => {
+      if (window.__bootDone) blocker.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    }, 100);
+  }
+</script>
 </head>
 <body>
 <div id="app">
@@ -119,6 +131,6 @@
   <audio id="sound-audio" preload="auto"></audio>
 
 </div>
-<script type="module" src="/js/app.js"></script>
+<script type="module" src="/js/app.js?v=4"></script>
 </body>
 </html>

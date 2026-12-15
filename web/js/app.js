@@ -46,8 +46,26 @@ async function boot() {
     // Visual confirmation
     document.title = "Re:Zero INFINITY — Loaded";
     updateLangUI();
+    // deep link: ?section=<id> auto-starts that section (reload restores it)
+    const params = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
+    const linkSection = params.get("section");
+    if (linkSection && data.chapters.sections[linkSection]) {
+      session = { kind: "section", id: Number(linkSection) };
+      playChain(data.chapters.sections[linkSection].chains.story.order,
+                data.chapters.sections[linkSection].chains.story.order[0]);
+      // ?fast=N: debug aid — advance N beats instantly (screenshot testing)
+      const fast = Number(params.get("fast") ?? 0);
+      if (fast > 0 && player) {
+        player.speedIdx = 3;
+        for (let i = 0; i < fast; i++) {
+          if (player.state === "typing") player.finishLine();
+          else player.advance();
+        }
+      }
+    }
     const save = store.load();
-    if (save?.session) toast(`存檔已找到: ${save.session.id} (選單 LOAD 讀取)`);
+    if (save?.session && !linkSection) toast(`存檔已找到: ${save.session.id} (選單 LOAD 讀取)`);
+    window.__bootDone = true;
   } catch (err) {
     console.error("[boot] ERROR:", err);
     document.body.innerHTML = `<pre style="color:#f88;padding:20px">Boot error:\n${err.message}\n\n${err.stack}</pre>`;
@@ -663,3 +681,10 @@ boot().catch(err => {
   document.body.innerHTML =
     `<pre style="color:#f88;padding:20px">failed to load data:\n${esc(err.message)}\n\nRun: python3 tools/extract_story.py</pre>`;
 });
+// Debug/test hook: expose internals (harmless in production)
+window.__re0story = {
+  get player() { return player; },
+  get uiHidden() { return uiHidden; },
+  get lang() { return currentLang; },
+  startSection, startExtra, setLanguage, playChain,
+};

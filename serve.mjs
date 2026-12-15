@@ -31,6 +31,15 @@ const server = createServer(async (req, res) => {
   try {
     let urlPath = decodeURIComponent(new URL(req.url, "http://x").pathname);
     const originalPath = urlPath;
+    // /slow[N]: debug aid — holds the page load event until boot completes
+    const slowMatch = urlPath.match(/^\/slow(\d*)$/);
+    if (slowMatch) {
+      const ms = slowMatch[1] ? Number(slowMatch[1]) : 5000;
+      await new Promise(r => setTimeout(r, ms));
+      res.writeHead(200, { "content-type": "image/gif" });
+      res.end(Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64"));
+      return;
+    }
     if (urlPath === "/") urlPath = "/web/index.html";
     // player fetches chapters.json etc. from /data/*
     if (urlPath.startsWith("/data/")) {
