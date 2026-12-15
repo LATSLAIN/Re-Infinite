@@ -30,6 +30,7 @@ const MIME = {
 const server = createServer(async (req, res) => {
   try {
     let urlPath = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    const originalPath = urlPath;
     if (urlPath === "/") urlPath = "/web/index.html";
     // player fetches chapters.json etc. from /data/*
     if (urlPath.startsWith("/data/")) {
@@ -47,9 +48,10 @@ const server = createServer(async (req, res) => {
       return;
     }
     const body = await readFile(file);
+    const noStore = originalPath.startsWith("/js/") || originalPath.startsWith("/data/");
     res.writeHead(200, {
       "content-type": MIME[extname(file)] ?? "application/octet-stream",
-      "cache-control": "no-cache",
+      "cache-control": noStore ? "no-store" : "no-cache",
       "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self';",
     });
     res.end(body);

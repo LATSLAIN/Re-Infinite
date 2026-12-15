@@ -1,6 +1,6 @@
 // App wiring: data loading, views (library/sections/player), DOM adapter for
 // the engine, keyboard, backlog, save/load.
-import { StoryPlayer, SPEED_LEVELS, SPEAK_HILIGHT, isMonologue, parseRichText } from "/js/player.js";
+import { StoryPlayer, SPEED_LEVELS, SPEAK_HILIGHT, isMonologue, parseRichText } from "./player.js";
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -19,6 +19,7 @@ const store = {
 
 let data = null;
 let i18n = null;
+let i18nSections = null;   // zh section name -> en
 let player = null;
 let session = null;   // {kind:'section'|'extra', group?, id}
 let currentLang = localStorage.getItem("re0-story/lang") || "en";  // "zh" | "en" | "jp"
@@ -28,15 +29,17 @@ let currentLang = localStorage.getItem("re0-story/lang") || "en";  // "zh" | "en
 async function boot() {
   try {
     console.log("[boot] loading data...");
-    const [beats, chapters, assets, i18nData] = await Promise.all([
+    const [beats, chapters, assets, i18nData, sectionsData] = await Promise.all([
       store.json("/data/beats.json"),
       store.json("/data/chapters.json"),
       store.json("/data/assets.json"),
       store.json("/data/i18n/en.json").catch(() => ({})),
+      store.json("/data/i18n/sections.json").catch(() => ({})),
     ]);
     console.log("[boot] data loaded:", { beats: Object.keys(beats).length, chapters: Object.keys(chapters.chapters || {}).length });
     data = { beats, chapters, assets };
     i18n = i18nData;
+    i18nSections = sectionsData;
     console.log("[boot] calling renderLibrary...");
     renderLibrary();
     console.log("[boot] renderLibrary done");
@@ -121,8 +124,7 @@ function renderSections(cid) {
     const after = sec.chains?.story_after ?? { beat_count: 0 };
     const btn = document.createElement("button");
     btn.className = "section-row";
-    btn.innerHTML = `<span>${esc(sec.name ?? sid)}</span><small>${
-      chain.beat_count} beats</small>`;
+    btn.innerHTML = `<span>${esc(getTranslatedSection(sec.name) ?? sid)}</span><small>${chain.beat_count} beats</small>`;
     btn.onclick = () => startSection(sid);
     list.appendChild(btn);
     shown++;
@@ -481,6 +483,13 @@ function getTranslatedName(name) {
   return i18n._names[name] ?? name;
 }
 
+// Translate a section/chapter display name
+function getTranslatedSection(name) {
+  if (!name) return name;
+  if (currentLang === "zh" || !i18nSections) return name;
+  return i18nSections[name] ?? name;
+}
+
 // Modified renderRich with translation support
 function renderRichTranslated(beatId, lineIdx, text) {
   const translated = getTranslatedLine(beatId, lineIdx, text);
@@ -518,7 +527,11 @@ function openBacklog() {
     const name = document.createElement("b");
     name.textContent = getTranslatedName(e.name) ?? (currentLang === "zh" ? "旁白" : "Narration");
     div.appendChild(name);
-    div.appendChild(document.createTextNode(e.lines.join("")));
+    for (let li = 0; li < e.lines.length; li++) {
+      const lineDiv = document.createElement("div");
+      lineDiv.textContent = getTranslatedLine(e.id, li, e.lines[li]);
+      div.appendChild(lineDiv);
+    }
     list.appendChild(div);
   }
   $("#backlog").classList.remove("hidden");
