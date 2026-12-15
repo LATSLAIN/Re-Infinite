@@ -57,7 +57,7 @@ TARGET_BUNDLE_PATTERNS = {
     "scene": ["ui-icon-plot_background-part", "ui-icon-love_cg-part", "ui-story-story_map"],
     "portrait": ["ui-icon-plot_bust-", "ui-icon-detec_bust-", "ui-icon-banquet_bust-", "ui-icon-halow_bust-", "ui-icon-konosuba_bust-", "ui-icon-bonus_bust-", "ui-icon-ghostvillage_bust-", "ui-icon-memory_bust-", "ui-icon-love_bust-", "ui-icon-train_role-", "ui-icon-plot_bust-other", "ui-icon-detec_bust-", "ui-icon-konosuba_bust-", "ui-icon-memory_bust-"],
     "voice": ["sounds-cv-", "sounds-voice-", "sounds-interactive-"],
-    "bgm": ["sounds-bgm-"],
+    "bgm": ["sounds-bgm-", "sounds-bgm_package"],
     "sound": ["sounds-"],
     "chapter_icon": ["ui-icon-chapter_entry"],
 }
