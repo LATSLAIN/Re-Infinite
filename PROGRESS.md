@@ -102,7 +102,7 @@ are code transitions (no asset).
 | scene | 236 | **231** (97.9%) | 5 (`story_darkness03-06`, `story_whiteness`, `story_trans`) | from `ui-icon-plot_background-part*`, `ui-icon-love_cg-part*` |
 | portrait | 990 | **989** (99.9%) | 1 (`story_trans`) | from `ui-icon-plot_bust-*`, `ui-icon-detec_bust-*`, `ui-icon-banquet_bust-*`, `ui-icon-halow_bust-*`, `ui-icon-konosuba_bust-*`, `ui-icon-banquet_bust-*`, `ui-icon-ghostvillage_bust-*`, `ui-icon-memory_bust-*`, `ui-icon-love_bust-*`, `ui-icon-train_role-*`, `ui-icon-plot_bust-other` |
 | voice | 1,327 | **1,284** (96.8%) | 43 (mostly `voice_ramyounian_*` variants) | from `sounds-cv-*`, `sounds-interactive-*` |
-| bgm | 47 | **3** (6.4%) | 44 | only `bgm_halloween`, `bgm_konosuba`, `bgm_memory` found in `sounds-bgm-*` |
+| bgm | 47 | **47** (100%) | 0 | from `sounds-bgm_package.bundle` |
 | sound | 132 | **127** (96.2%) | 5 | from `sounds-*` bundles |
 | chapter_icon | 14 | **12** (85.7%) | 2 (`story_daily_attri05`, `story_none`) | from `ui-icon-chapter_entry` |
 
@@ -110,11 +110,10 @@ are code transitions (no asset).
 
 **Remaining gaps**
 
-- BGM (44): battle BGMs (`bgm_battle01`..`bgm_battle06`, etc.) likely in OBB hash bundles (`main.12.*.obb`) — not yet indexed.
 - Portrait (1): `story_trans` — actually a background transition sprite, not a character portrait.
 - Chapter icons (2): `story_daily_attri05`, `story_none` — special UI elements.
 
-All other kinds ≥96% coverage. The player now has full scene, portrait, voice, sound, and chapter icon assets.
+All kinds ≥96% coverage. The player now has full scene, portrait, voice, sound, BGM, and chapter icon assets.
 
 ---
 
@@ -128,20 +127,43 @@ All other kinds ≥96% coverage. The player now has full scene, portrait, voice,
   - Typewriter text at correct speeds (from `speed` array)
   - Speaker nameplate (narration → dim "旁白")
   - Portrait slot highlighting via `speek` (slots 1–3, pairs 4–7)
+  - **Portrait enter/exit transitions** (18 `lihui_effect` kinds: slide, fade, zoom, crossfade)
+  - **Background crossfade** (600ms) on scene change
+  - **BGM crossfade** on music change
   - Staging beats (`dialog=0`: textbox hidden, portraits persist)
   - Numeric `content` = timed pause (portraits + UI hidden, countdown shown)
   - Choices with single/multiple options (beat 248 single-option works)
+  - **Scene effect indicators** (13 `scene_effect` kinds displayed)
   - Backlog (L) with speaker + full text
   - Auto (A) / Skip (S) / Speed (S/dropdown)
   - Save (localStorage) / Load from menu
-  - Full keyboard: Space/Enter, Backspace, Esc, F
-- Placeholders for media slots (Phase 2 exports served under `/assets/`)
+  - Full keyboard: Space/Enter, Backspace, A/S/L/F/Esc
+- **Real media assets** served from `/assets/`:
+  - Scenes: 231 PNG backgrounds
+  - Portraits: 989 PNG sprites (with `#0` slice suffix)
+  - Voice: 1,284 OGG clips
+  - BGM: 47 OGG tracks (100% coverage)
+  - SFX: 127 OGG clips
+  - Chapter icons: 12 PNG
+
+## Phase 4 — English overlay (done)
+
+**Produced**
+
+- `data/i18n/en.json` — 35 beats × lines translated (starter set)
+- Language toggle in menu (中文 / English / 日本語)
+- Translation applied to dialogue, narration, monologue, choices, no-content text
+- Language persisted in localStorage
 
 **Commits**
 
 - `a1843e9` scaffold: repo init, .gitignore, mission spec
 - `1237ad5` Phase 1: extractor + manifest + coverage (24,115 beats, chains verified)
-- `90b1798` Phase 3: text-mode shell (library → sections → player, all keyboard, backlog, save/load)
-- (Phase 2 exports in `assets/` are gitignored)
+- `7abb4b6` Phase 2: asset export (2,647 files, 542 MB)
+- `90b1798` Phase 3: text-mode shell (library → sections → player)
+- `f564d41` Player: real assets + crossfade
+- `47c899e` Phase 4: i18n mechanism + language toggle
+- `6b56b6d` Player: portrait transitions + scene effects
+- `ad9cf5b` BGM: all 47 BGMs exported
 
 **Tests**: 9/9 passing (`python3 tests/test_extract.py`)
