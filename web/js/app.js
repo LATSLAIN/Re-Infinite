@@ -74,7 +74,11 @@ async function boot() {
           <div>dialogue: ${JSON.stringify(($("#dialogue").textContent || "").slice(0, 80))}</div>
           <div>dialogue children: ${$("#dialogue").children.length} | textbox hidden: ${$("#textbox").classList.contains("hidden")} force-hidden: ${$("#textbox").classList.contains("force-hidden")}</div>
           <div>nameplate: ${JSON.stringify($("#nameplate").textContent)}</div>
-          <div>slots:<br>${slots}</div>`;
+          <div>slots:<br>${slots}</div>
+          <div>bg-img: ${$("#bg-img").src ? ($("#bg-img").naturalWidth + "x" + $("#bg-img").naturalHeight) : "no-src"}</div>
+          <div>stage rect: ${JSON.stringify($("#stage").getBoundingClientRect())}</div>
+          <div>textbox computed: ${JSON.stringify((({display,opacity,visibility,color,backgroundColor}) => ({display,opacity,visibility,color,bg:backgroundColor}))(getComputedStyle($("#textbox"))))}</div>
+          <div>dialogue computed: ${JSON.stringify((({display,opacity,visibility,color,fontSize}) => ({display,opacity,visibility,color,fontSize}))(getComputedStyle($("#dialogue"))))}</div>`;
         document.body.appendChild(rep);
       }
       const fast = Number(params.get("fast") ?? 0);

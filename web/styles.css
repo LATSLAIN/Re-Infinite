@@ -46,10 +46,10 @@ button:hover { border-color: var(--accent); }
 .layer { position: absolute; inset: 0; }
 #bg { display: grid; place-items: center; }
 .bg-image { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-#bg-img { z-index: 1; transition: opacity 0.6s ease; }
-#bg-img-next { z-index: 2; transition: opacity 0.6s ease; }
+#bg-img { z-index: 0; transition: opacity 0.6s ease; }
+#bg-img-next { z-index: 0; transition: opacity 0.6s ease; }
 #bg-name { color: var(--dim); font-size: 13px; border: 1px dashed var(--line); padding: 10px 16px; border-radius: 8px; }
-#portraits { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; padding: 0 6%; }
+#portraits { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; padding: 0 6%; z-index: 2; }
 .slot { height: 72%; display: flex; align-items: flex-end; justify-content: center; opacity: 0;
   transform: translateY(14px); transition: opacity .45s ease, transform .45s ease, filter .45s ease; }
 .slot.on { opacity: 1; transform: none; }
@@ -59,7 +59,7 @@ button:hover { border-color: var(--accent); }
   border-radius: 999px; padding: 2px 8px; margin-bottom: 8px; pointer-events: none; }
 .slot.speaking .speaker-mark { display: inline-block; }
 
-#textbox { position: absolute; left: 4%; right: 4%; bottom: 3%; background: var(--box);
+#textbox { z-index: 3; position: absolute; left: 4%; right: 4%; bottom: 3%; background: var(--box);
   border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px 22px; backdrop-filter: blur(3px);
   cursor: pointer; min-height: 27%; }
 #textbox.staging { border-style: dashed; opacity: .96; }
@@ -71,11 +71,11 @@ button:hover { border-color: var(--accent); }
 #next-mark { position: absolute; right: 16px; bottom: 8px; color: var(--dim); animation: bob 1s infinite; }
 @keyframes bob { 50% { transform: translateY(4px); } }
 
-#choices { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; background: rgba(3,5,9,.55); }
+#choices { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; background: rgba(3,5,9,.55); z-index: 4; }
 #choices button { min-width: 320px; font-size: 17px; padding: 14px 22px; }
 #choices .lead { text-align: center; color: var(--dim); margin-bottom: 4px; }
 
-#wait-indicator { position: absolute; left: 50%; top: 46%; transform: translateX(-50%); color: var(--dim); font-size: 28px; font-weight: bold; text-shadow: 0 0 8px #000; }
+#wait-indicator { z-index: 5; position: absolute; left: 50%; top: 46%; transform: translateX(-50%); color: var(--dim); font-size: 28px; font-weight: bold; text-shadow: 0 0 8px #000; }
 #media-tags { position: absolute; right: 12px; top: 12px; display: grid; gap: 6px; font-size: 12px; color: var(--dim); z-index: 10; }
 #media-tags span { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: var(--box); display: flex; align-items: center; gap: 4px; }
 #media-tags i { font-style: normal; color: var(--text); }
