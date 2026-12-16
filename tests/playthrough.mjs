@@ -88,10 +88,9 @@ const i18n = JSON.parse(readFileSync(ROOT + "/data/i18n/en.json", "utf8"));
 
 // known-missing assets (documented Phase 2 export gaps — see PROGRESS.md)
 const KNOWN_MISSING = new Set([
+  // remaining Phase 2 gaps (not present in the extracted bundle trees)
   "story_darkness03", "story_darkness04", "story_darkness05", "story_darkness06",
-  "story_whiteness", "story_trans",
-  "story_daily_attri05", "story_none",
-  // 5 sounds missing from export (see PROGRESS.md)
+  "story_daily_attri05",
   "sound_remyounian_skill03", "sound_ramyounian_skill03",
   "sound_kazuma_skill2", "sound_aqua_skill3", "sound_remyounian_skill01_hit",
   // data quirk: beat 63401026 has scene = 9 (numeric, not a sprite name)

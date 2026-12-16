@@ -1,0 +1,17 @@
+Re:Zero INFINITY Story Viewer
+Copyright (c) 2024 Fan Project Contributors
+
+Re:Zero − Starting Life in Another World: INFINITY
+© White Fox / Kadokawa / Komoejoy
+
+This is a non-commercial fan project. No game assets are redistributed.
+All game assets remain property of their respective owners.
+
+Inspired by and with gratitude to:
+- Jokerister/ReCollectioN
+- Kumiko7/rezelos-port
+- The Re:Zero translation community
+
+This project uses:
+- UnityPy (https://github.com/K0lb3/UnityPy) for asset extraction
+- Node.js built-in modules only (no npm dependencies for the player)

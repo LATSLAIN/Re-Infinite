@@ -44,18 +44,18 @@ MANIFEST_FILE = "manifest.sha256"
 
 # Kind -> (output subdir, Unity type name, file extension, name filter fn)
 KIND_SPEC = {
-    "scene": ("scene", "Sprite", ".png", lambda n: n.startswith("story_bg") or n.startswith("icon_cg") or n.startswith("story_darkness")),
-    "portrait": ("portrait", "Sprite", ".png", lambda n: n.startswith("story_")),
-    "voice": ("voice", "AudioClip", ".ogg", lambda n: n.startswith("voice_")),
-    "bgm": ("bgm", "AudioClip", ".ogg", lambda n: n.startswith("bgm_")),
-    "sound": ("sound", "AudioClip", ".ogg", lambda n: n.startswith("sound_")),
-    "chapter_icon": ("chapter_icon", "Sprite", ".png", lambda n: n.startswith("story_chapter")),
+    "scene": ("scene", "Sprite", ".png"),
+    "portrait": ("portrait", "Sprite", ".png"),
+    "voice": ("voice", "AudioClip", ".ogg"),
+    "bgm": ("bgm", "AudioClip", ".ogg"),
+    "sound": ("sound", "AudioClip", ".ogg"),
+    "chapter_icon": ("chapter_icon", "Sprite", ".png"),
 }
 
 # Known bundle families that contain story assets (from manual inspection)
 TARGET_BUNDLE_PATTERNS = {
     "scene": ["ui-icon-plot_background-part", "ui-icon-love_cg-part", "ui-story-story_map"],
-    "portrait": ["ui-icon-plot_bust-", "ui-icon-detec_bust-", "ui-icon-banquet_bust-", "ui-icon-halow_bust-", "ui-icon-konosuba_bust-", "ui-icon-bonus_bust-", "ui-icon-ghostvillage_bust-", "ui-icon-memory_bust-", "ui-icon-love_bust-", "ui-icon-train_role-", "ui-icon-plot_bust-other", "ui-icon-detec_bust-", "ui-icon-konosuba_bust-", "ui-icon-memory_bust-"],
+    "portrait": ["ui-icon-plot_bust-", "ui-icon-detec_bust-", "ui-icon-banquet_bust-", "ui-icon-halow_bust-", "ui-icon-konosuba_bust-", "ui-icon-bonus_bust-", "ui-icon-ghostvillage_bust-", "ui-icon-memory_bust-", "ui-icon-love_bust-", "ui-icon-train_role-", "ui-icon-plot_bust-other", "ui-icon-plot_background-"],
     "voice": ["sounds-cv-", "sounds-voice-", "sounds-interactive-"],
     "bgm": ["sounds-bgm-", "sounds-bgm_package"],
     "sound": ["sounds-"],
@@ -104,7 +104,6 @@ def extract_kind(
     out_dir.mkdir(parents=True, exist_ok=True)
     unity_type = KIND_SPEC[kind][1]
     ext = KIND_SPEC[kind][2]
-    name_filter = KIND_SPEC[kind][3]
     target_patterns = TARGET_BUNDLE_PATTERNS.get(kind, [])
 
     extracted = 0
@@ -125,7 +124,7 @@ def extract_kind(
                 try:
                     data = obj.read()
                     name = getattr(data, "m_Name", None)
-                    if not name or not name_filter(name):
+                    if not name:
                         continue
                     if name not in needed:
                         continue
@@ -140,6 +139,7 @@ def extract_kind(
                     if rel in manifest and out_path.exists():
                         if sha256_file(out_path) == manifest[rel]:
                             stats.skipped += 1
+                            needed.discard(name)
                             continue
                     # Extract
                     if kind in ("voice", "bgm", "sound"):
