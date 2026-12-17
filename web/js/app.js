@@ -144,7 +144,7 @@ function renderLibrary() {
   // Render main story chapters (up to White Whale)
   for (const { cid, chapter } of allSections.filter(s => Number(s.cid) <= 51000012)) {
     const iconName = chapter.chapter_icon || 
-                     (data.assets?.scene?.some(s => s.includes(chapter.scene)) ? chapter.scene : null);
+                     (Object.keys(data.assets?.scene || {}).some(s => s.includes(chapter.scene)) ? chapter.scene : null);
     const iconUrl = iconName ? "/assets/scene/" + iconName + ".png" : null;
 
     // Translate chapter name
@@ -177,7 +177,7 @@ function renderLibrary() {
     
     for (const { cid, chapter } of allSections.filter(s => Number(s.cid) > 51000012)) {
       const iconName = chapter.chapter_icon || 
-                       (data.assets?.scene?.some(s => s.includes(chapter.scene)) ? chapter.scene : null);
+                       (Object.keys(data.assets?.scene || {}).some(s => s.includes(chapter.scene)) ? chapter.scene : null);
       const iconUrl = iconName ? "/assets/scene/" + iconName + ".png" : null;
       const displayName = getTranslatedSection(chapter.chapter_text) ?? chapter.chapter_text ?? chapter.name ?? "Chapter " + cid;
       const chapterSubtitle = getTranslatedSection(chapter.name) ?? chapter.name;
