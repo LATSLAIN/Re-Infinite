@@ -141,9 +141,10 @@ function renderLibrary() {
   // Sort by chapter order (cid)
   allSections.sort((a, b) => Number(a.cid) - Number(b.cid));
 
-  for (const { cid, chapter } of allSections) {
+  // Render main story chapters (up to White Whale)
+  for (const { cid, chapter } of allSections.filter(s => Number(s.cid) <= 51000012)) {
     const iconName = chapter.chapter_icon || 
-                     (Object.keys(data.assets?.scene || {}).some(s => s.includes(chapter.scene)) ? chapter.scene : null);
+                     (data.assets?.scene?.some(s => s.includes(chapter.scene)) ? chapter.scene : null);
     const iconUrl = iconName ? "/assets/scene/" + iconName + ".png" : null;
 
     // Translate chapter name
@@ -162,10 +163,43 @@ function renderLibrary() {
     grid.appendChild(btn);
   }
 
+  // Add Events section after Beluga Whale Strategy (chapter 51000012)
+  const eventsSections = allSections.filter(s => Number(s.cid) > 51000012);
+  if (eventsSections.length > 0) {
+    const eventsHeader = document.createElement("div");
+    eventsHeader.className = "events-header";
+    eventsHeader.innerHTML = '<h2 style="padding: 0 24px; color: var(--accent); margin: 24px 24px 12px;">Events</h2>';
+    grid.appendChild(eventsHeader);
+    
+    const eventsGrid = document.createElement("div");
+    eventsGrid.className = "events-grid";
+    eventsGrid.style.cssText = "display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; padding: 0 24px 24px;";
+    
+    for (const { cid, chapter } of allSections.filter(s => Number(s.cid) > 51000012)) {
+      const iconName = chapter.chapter_icon || 
+                       (data.assets?.scene?.some(s => s.includes(chapter.scene)) ? chapter.scene : null);
+      const iconUrl = iconName ? "/assets/scene/" + iconName + ".png" : null;
+      const displayName = getTranslatedSection(chapter.chapter_text) ?? chapter.chapter_text ?? chapter.name ?? "Chapter " + cid;
+      const chapterSubtitle = getTranslatedSection(chapter.name) ?? chapter.name;
+
+      const evtBtn = document.createElement("button");
+      evtBtn.className = "chapter-card";
+      evtBtn.innerHTML = '<div class="chapter-icon" style="background-image: url(' + (iconUrl || "") + ');"></div>' +
+        '<div class="chapter-info">' +
+          '<h3 class="chapter-title">' + esc(chapter.chapter_text ?? ("Chapter " + cid)) + '</h3>' +
+          '<p class="chapter-subtitle">' + esc(getTranslatedSection(chapter.name) ?? chapter.name) + '</p>' +
+        '</div>';
+
+      evtBtn.onclick = () => renderSections(cid);
+      eventsGrid.appendChild(evtBtn);
+    }
+    grid.appendChild(eventsGrid);
+  }
+
   show("view-library");
 }function renderSections(cid) {
   const ch = data.chapters.chapters[String(cid)];
-  $("#sections-title").textContent = ch.chapter_text ?? `Chapter ${cid}`;
+  $("#sections-title").textContent = getTranslatedSection(ch.chapter_text) ?? ch.chapter_text ?? `Chapter ${cid}`;
   const list = $("#section-list");
   list.innerHTML = "";
   let shown = 0;
