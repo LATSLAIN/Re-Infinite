@@ -21,13 +21,14 @@
 <body>
 <div id="app">
 
-  <!-- ============ library: books -> chapters ============ -->
+  <!-- ============ library: chapters with graphics ============ -->
   <section id="view-library" class="view">
+    <div class="library-bg"></div>
     <header class="topbar">
-      <h1>Re:Zero <span>INFINITY</span> — 劇情查看器</h1>
+      <h1>Re:Zero <span>INFINITY</span> — Story Viewer</h1>
       <div class="hint">Assets loaded from Phase 2 exports</div>
     </header>
-    <div id="books">Loading chapters...</div>
+    <div id="chapters-grid" class="chapters-grid"></div>
   </section>
 
   <!-- ============ section list ============ -->
@@ -51,15 +52,15 @@
       <div id="portraits">
         <div class="slot" data-slot="1">
           <img class="portrait-img" src="" alt="" style="display:none;">
-          <em class="speaker-mark">話</em>
+          
         </div>
         <div class="slot" data-slot="2">
           <img class="portrait-img" src="" alt="" style="display:none;">
-          <em class="speaker-mark">話</em>
+          
         </div>
         <div class="slot" data-slot="3">
           <img class="portrait-img" src="" alt="" style="display:none;">
-          <em class="speaker-mark">話</em>
+          
         </div>
       </div>
       

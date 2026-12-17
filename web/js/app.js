@@ -114,83 +114,57 @@ async function boot() {
 }
 // ---------------------------------------------------------------- library
 function renderLibrary() {
-  const books = $("#books");
-  books.innerHTML = "";
-  
-  if (!data?.chapters?.books) {
-    books.innerHTML = '<div style="color:red;padding:20px">ERROR: No chapters data!</div>';
-    return;
-  }
-  
+  const grid = $("#chapters-grid");
+  grid.innerHTML = "";
+
+  // All story sections from all books, flattened
+  const allSections = [];
   for (const [bookId, chapterIds] of Object.entries(data.chapters.books ?? {})) {
-    const book = document.createElement("div");
-    book.className = "book";
-    book.innerHTML = `<h2>BOOK ${bookId}</h2>`;
-    const grid = document.createElement("div");
-    grid.className = "chapter-grid";
     for (const cid of chapterIds) {
-      const ch = data.chapters.chapters[cid];
-      if (!ch) {
-        console.warn("[renderLibrary] missing chapter:", cid);
-        continue;
+      const ch = data.chapters.chapters[String(cid)];
+      if (!ch) continue;
+      // Check if this chapter has any sections with story content
+      const sectionIds = ch.section_ids || [];
+      let hasStory = false;
+      for (const sid of ch.section_ids || []) {
+        const sec = data.chapters.sections[sid];
+        if (sec?.chains?.story?.beat_count > 0) {
+          hasStory = true;
+          break;
+        }
       }
-      // story-only viewer: hide chapters with no playable story sections
-      const storySections = (ch.section_ids ?? []).filter(sid =>
-        data.chapters.sections[sid]?.chains?.story?.beat_count > 0);
-      if (!storySections.length) continue;
-      const btn = document.createElement("button");
-      btn.className = "chapter-card";
-      btn.innerHTML = `<b>${esc(ch.chapter_text ?? cid)}</b>
-        <small>${storySections.length} sections · ${ch.story_beats} beats</small>`;
-      btn.onclick = () => renderSections(cid);
-      grid.appendChild(btn);
-    }
-    book.appendChild(grid);
-    books.appendChild(book);
-  }
-  // extra story flows: intimacy grouped by character, others by group name
-  for (const [group, entries] of Object.entries(data.chapters.extra_stories ?? {})) {
-    const byChar = new Map();
-    for (const e of entries) {
-      let key;
-      if (group === "intimacy") {
-        key = (e.role_name ? (i18n?._names?.[e.role_name] ?? e.role_name) : null)
-          ?? (currentLang === "zh" ? "其他" : "Other");
-      } else {
-        key = group === "detec_interactive" ? (currentLang === "zh" ? "互動劇情" : "Interactive")
-          : group;
-      }
-      if (!byChar.has(key)) byChar.set(key, []);
-      byChar.get(key).push(e);
-    }
-    for (const [charName, flows] of byChar) {
-      const sec = document.createElement("div");
-      sec.className = "book";
-      const groupLabel = group === "intimacy"
-        ? (currentLang === "zh" ? "好感度劇情" : "Intimacy")
-        : "";
-      sec.innerHTML = `<h2>${esc(charName)}${groupLabel ? ` · ${groupLabel}` : ""}</h2>`;
-      const grid = document.createElement("div");
-      grid.className = "chapter-grid";
-      const seen = new Set();
-      for (const e of flows) {
-        if (!e || seen.has(e.id)) continue;
-        seen.add(e.id);
-        const btn = document.createElement("button");
-        btn.className = "chapter-card";
-        btn.innerHTML = `<b>${esc(e.name ?? e.id)}</b><small>${e.beat_count} beats</small>`;
-        btn.onclick = () => startExtra(group, e.id);
-        grid.appendChild(btn);
-      }
-      sec.appendChild(grid);
-      books.appendChild(sec);
+      if (!hasStory) continue;
+      allSections.push({ cid, chapter: ch });
     }
   }
+
+  // Sort by chapter order (cid)
+  allSections.sort((a, b) => Number(a.cid) - Number(b.cid));
+
+  for (const { cid, chapter } of allSections) {
+    const iconName = chapter.chapter_icon || 
+                     (Object.keys(data.assets?.scene || {}).some(s => s.includes(chapter.scene)) ? chapter.scene : null);
+    const iconUrl = iconName ? "/assets/scene/" + iconName + ".png" : null;
+
+    // Translate chapter name
+    const displayName = getTranslatedSection(chapter.chapter_text) ?? chapter.chapter_text ?? chapter.name ?? "Chapter " + cid;
+    const chapterSubtitle = getTranslatedSection(chapter.name) ?? chapter.name;
+
+    const btn = document.createElement("button");
+    btn.className = "chapter-card";
+    btn.innerHTML = '<div class="chapter-icon" style="background-image: url(' + (iconUrl || "") + ');"></div>' +
+      '<div class="chapter-info">' +
+        '<h3 class="chapter-title">' + esc(chapter.chapter_text ?? ("Chapter " + cid)) + '</h3>' +
+        '<p class="chapter-subtitle">' + esc(getTranslatedSection(chapter.name) ?? chapter.name) + '</p>' +
+      '</div>';
+
+    btn.onclick = () => renderSections(cid);
+    grid.appendChild(btn);
+  }
+
   show("view-library");
-}
-// ---------------------------------------------------------------- sections
-function renderSections(cid) {
-  const ch = data.chapters.chapters[cid];
+}function renderSections(cid) {
+  const ch = data.chapters.chapters[String(cid)];
   $("#sections-title").textContent = ch.chapter_text ?? `Chapter ${cid}`;
   const list = $("#section-list");
   list.innerHTML = "";
@@ -204,10 +178,8 @@ function renderSections(cid) {
     const after = sec.chains?.story_after ?? { beat_count: 0 };
     const btn = document.createElement("button");
     btn.className = "section-row";
-    btn.innerHTML = `<span>${esc(getTranslatedSection(sec.name) ?? sid)}</span><small>${chain.beat_count} beats</small>`;
+    btn.innerHTML = `<span>${esc(getTranslatedSection(sec.name) ?? sec.name ?? sid)}</span>`;
     btn.onclick = () => startSection(sid);
-    list.appendChild(btn);
-    shown++;
   }
   if (!shown) {
     list.innerHTML = '<li style="color:var(--dim)">此章節無劇情</li>';
