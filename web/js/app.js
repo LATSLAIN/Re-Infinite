@@ -165,24 +165,26 @@ function renderLibrary() {
     grid.appendChild(btn);
   }
 
-  // Add Events section after Beluga Whale Strategy (chapter 51000012)
+  // Events chapters go in their own section BELOW the main carousel — appending
+// them into #chapters-grid made them flex items in the carousel row, which
+// overlapped the main cards and broke hover/click on them.
+  const eventsWrap = $("#events-section");
+  eventsWrap.innerHTML = "";
   const eventsSections = allSections.filter(s => Number(s.cid) > 51000012);
   if (eventsSections.length > 0) {
     const eventsHeader = document.createElement("div");
     eventsHeader.className = "events-header";
     eventsHeader.textContent = "Events";
-    grid.appendChild(eventsHeader);
-    
+
     const eventsGrid = document.createElement("div");
     eventsGrid.className = "events-grid";
-    
-    for (const { cid, chapter } of allSections.filter(s => Number(s.cid) > 51000012)) {
-      const iconName = chapter.chapter_icon || 
+
+    for (const { cid, chapter } of eventsSections) {
+      const iconName = chapter.chapter_icon ||
                        (Object.keys(data.assets?.scene || {}).some(s => s.includes(chapter.scene)) ? chapter.scene : null);
       const isChapterIcon = !!chapter.chapter_icon;
       const iconUrl = iconName ? (isChapterIcon ? "/assets/chapter_icon/" : "/assets/scene/") + iconName + ".png" : null;
       const displayName = getTranslatedSection(chapter.chapter_text) ?? chapter.chapter_text ?? chapter.name ?? "Chapter " + cid;
-      const chapterSubtitle = getTranslatedSection(chapter.name) ?? chapter.name;
 
       const evtBtn = document.createElement("button");
       evtBtn.className = "chapter-card";
@@ -193,10 +195,10 @@ function renderLibrary() {
           '<p class="chapter-subtitle">' + esc(getTranslatedSection(chapter.name) ?? chapter.name) + '</p>' +
         '</div>';
 
-      evtBtn.onclick = () => onChapterCardClick(evtBtn, cid);
+      evtBtn.onclick = () => renderSections(cid);
       eventsGrid.appendChild(evtBtn);
     }
-    grid.appendChild(eventsGrid);
+    eventsWrap.append(eventsHeader, eventsGrid);
   }
 
   show("view-library");
@@ -245,6 +247,15 @@ function updateActiveCard() {
   if (arcTitle) arcTitle.textContent = title;
 }
 
+function carouselStep(dir) {
+  const grid = $("#chapters-grid");
+  if (!grid) return;
+  const card = grid.querySelector(".chapter-card");
+  const step = card ? card.offsetWidth + 18 : grid.clientWidth * 0.6;
+  grid.scrollBy({ left: dir * step, behavior: "smooth" });
+  console.log("[carousel] scroll", dir);
+}
+
 function initChapterCarousel() {
   const grid = $("#chapters-grid");
   if (!grid) return;
@@ -255,17 +266,29 @@ function initChapterCarousel() {
   };
   grid.removeEventListener("scroll", onScroll);
   grid.addEventListener("scroll", onScroll, { passive: true });
+
+  // Bind nav buttons via the onclick property — immune to listener stacking
+  // when renderLibrary runs more than once, and simpler to verify.
+  const prev = $("#carousel-prev");
+  const next = $("#carousel-next");
+  if (prev) prev.onclick = () => carouselStep(-1);
+  if (next) next.onclick = () => carouselStep(1);
+  console.log("[carousel] nav bound:", !!prev, !!next);
+
+  // Keyboard: left/right arrows page the carousel when the library is showing.
   if (!carouselNavBound) {
-    $("#carousel-prev")?.addEventListener("click", () => grid.scrollBy({ left: -grid.clientWidth * 0.6, behavior: "smooth" }));
-    $("#carousel-next")?.addEventListener("click", () => grid.scrollBy({ left: grid.clientWidth * 0.6, behavior: "smooth" }));
+    globalThis.addEventListener?.("keydown", (e) => {
+      if ($("#view-library")?.classList.contains("hidden")) return;
+      if (e.key === "ArrowLeft") { carouselStep(-1); e.preventDefault(); }
+      else if (e.key === "ArrowRight") { carouselStep(1); e.preventDefault(); }
+    });
     carouselNavBound = true;
   }
-  // center the first card without animation on load
+
+  // The grid's side padding (50% - cardWidth/2) keeps the first card centered
+  // at scrollLeft 0, and lets the last card center as well.
   requestAnimationFrame(() => {
-    const first = grid.querySelector(".chapter-card");
-    if (first) {
-      grid.scrollLeft = Math.max(0, first.offsetLeft - (grid.clientWidth - first.offsetWidth) / 2);
-    }
+    grid.scrollLeft = 0;
     updateActiveCard();
   });
 } function renderSections(cid) {

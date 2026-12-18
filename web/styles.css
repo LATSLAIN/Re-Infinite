@@ -247,9 +247,12 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
 
 /* ---------- chapter carousel ---------- */
 .chapters-grid {
+  --card-w: clamp(150px, 15vw, 190px);
   flex: 1;
   min-height: 0;
-  padding: 16px 24px 28px;
+  /* side padding = half the viewport minus half a card, so the FIRST card is
+     already centered at scrollLeft 0 and the last card can center too */
+  padding: 16px calc(50% - var(--card-w) / 2) 28px;
   display: flex;
   flex-direction: row;
   gap: 18px;
@@ -257,14 +260,13 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
   overflow-y: hidden;
   align-items: center;
   scroll-snap-type: x mandatory;
-  scroll-padding: 50%;
   -webkit-overflow-scrolling: touch;
 }
 
 .chapter-card {
   flex: 0 0 auto;
   position: relative;
-  width: clamp(150px, 15vw, 190px);
+  width: var(--card-w);
   scroll-snap-align: center;
   border-radius: 14px;
   overflow: hidden;
@@ -414,27 +416,56 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
   line-height: 1.4;
 }
 
+#events-section {
+  flex: 0 0 auto;
+  padding-bottom: 40px;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+
 .events-header {
-  padding: 0 24px;
-  margin: 24px 24px 12px;
+  padding: 14px 24px 0;
+  margin: 0;
   color: var(--accent);
   font-size: 1.1rem;
   font-weight: 600;
+  letter-spacing: .1em;
 }
 
 .events-grid {
-  flex: 1;
-  min-height: 0;
-  padding: 0 24px 24px;
+  --card-w: clamp(140px, 12vw, 170px);
+  padding: 12px calc(50% - var(--card-w) / 2) 20px;
   display: flex;
   flex-direction: row;
-  gap: 16px;
+  gap: 14px;
   overflow-x: auto;
   overflow-y: hidden;
   align-items: center;
-  justify-content: center;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
+}
+
+.events-grid .chapter-card {
+  flex: 0 0 auto;
+  width: var(--card-w);
+  scroll-snap-align: center;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid rgba(120, 100, 60, .4);
+  background: rgba(12, 14, 20, .9);
+  transform: scale(.85);
+  opacity: .8;
+  transition: transform .3s ease, opacity .3s ease, border-color .3s ease, box-shadow .3s ease;
+  display: flex;
+  flex-direction: column;
+}
+.events-grid .chapter-card:hover {
+  transform: scale(1);
+  opacity: 1;
+  border-color: #e8c766;
+  box-shadow: 0 0 18px rgba(212, 175, 55, .35);
 }
 
 .chapter-card:hover .chapter-icon {
