@@ -296,3 +296,8 @@ export gaps.
 - Verified locally on Linux: 33 MB binary; frozen extraction produces the
   same 466/943/1339 progression as the Python script; bundled web/data +
   extracted media served over HTTP (all 200).
+
+Note: the macOS binary is temporarily disabled in the release matrix — GitHub's
+hosted macOS runners sat queued past the 15-minute limit; macOS users use the
+Python zip until the runner pool is usable (re-enable the commented `macos-15`
+entry in release.yml).

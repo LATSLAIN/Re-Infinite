@@ -20,8 +20,10 @@ jobs:
             asset: re-infinite-linux-x64
           - os: windows-latest
             asset: re-infinite-windows-x64.exe
-          - os: macos-15
-            asset: re-infinite-macos-arm64
+          # macOS temporarily disabled: GitHub-hosted macOS runners are queue-starved
+          # (jobs cancelled after 15 min). Re-enable with macos-15 / macos-15-intel later.
+          # - os: macos-15
+          #   asset: re-infinite-macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -129,8 +131,9 @@ jobs:
           |---|---|---|
           | Windows x64 | `re-infinite-windows-x64.exe` | double-click, or run from a terminal |
           | Linux x64 | `re-infinite-linux-x64` | `chmod +x re-infinite-linux-x64` then run |
-          | macOS (Apple Silicon) | `re-infinite-macos-arm64` | `chmod +x`; on first launch right-click → Open (unsigned) |
           | Any (Python 3.10+) | `re-infinite-<tag>.zip` | extract, `pip install -r requirements.txt`, `python3 play.py game.apk` |
+
+          macOS: use the Python zip for now (`python3 play.py game.apk`) — a standalone macOS build is planned.
 
           The standalone executables are self-contained: Python and the extractor are
           bundled. They read your `.apk` / `.xapk` / `.obb` / extracted game folder,

@@ -46,7 +46,8 @@ Self-contained single-file builds are attached to the
 |---|---|
 | Windows x64 | `re-infinite-windows-x64.exe` |
 | Linux x64 | `re-infinite-linux-x64` (run `chmod +x` first) |
-| macOS (Apple Silicon) | `re-infinite-macos-arm64` (run `chmod +x`; first launch: right-click → Open) |
+
+macOS isn't in the release yet — use the Python zip there for now (`python3 play.py game.apk`).
 
 Run the executable with your game file as the argument, or drag the game file
 onto it. It extracts the story media into an `assets/` folder next to the
