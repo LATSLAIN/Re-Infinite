@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build distribution archive
+        run: |
+          set -e
+          TAG="${GITHUB_REF_NAME}"
+          STAGE="re-infinite-${TAG}"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+          cp -r web data "$STAGE/"
+          cp play.py play.sh play.bat requirements.txt README.md LICENSE NOTICE "$STAGE/"
+          chmod +x "$STAGE/play.sh"
+          zip -qr "${STAGE}.zip" "$STAGE"
+          ls -lh "${STAGE}.zip"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="${GITHUB_REF_NAME}"
+          cat > release-body.md <<'BODY'
+          ## Re:Zero INFINITY — Story Viewer
+
+          An offline, browser-based reader for the story mode of
+          *Re:Zero − Starting Life in Another World: INFINITY* — dialogue, portraits,
+          backgrounds, voice, BGM, SFX, scene effects and choices, with English,
+          Chinese and Japanese text.
+
+          **No game assets are included.** The launcher extracts the media from the
+          copy of the game on your own device.
+
+          ### Quick start
+
+          1. Download `re-infinite-<tag>.zip` below and extract it (or clone the repo).
+          2. `python -m pip install -r requirements.txt` (Python 3.10+)
+          3. `python3 play.py /path/to/game.apk` — or `play.bat` on Windows, `./play.sh` on macOS/Linux.
+             Accepted inputs: `.apk`, `.xapk`, `.obb`, or an extracted folder of bundles.
+          4. Your browser opens at `http://127.0.0.1:4173/`.
+
+          ### Highlights
+
+          - Story playback: dialogue, portraits, backgrounds, voice, BGM, SFX, effects, choices
+          - Ornate chapter carousel + events strip, keyboard navigation, hover titles
+          - Three languages (中文 / English / 日本語) with a live language switcher
+          - Progress: autosave, Continue button, read markers, per-chapter completion
+          - Settings: BGM / voice / SFX volume, text size
+          - CG gallery (42 CGs) + BGM music player (47 tracks)
+          - Touch gestures and responsive mobile layout
+          - Cross-platform `play.py` launcher: APK / XAPK / OBB / folder
+
+          See the README for full details and controls.
+          BODY
+          gh release create "$TAG" "re-infinite-${TAG}.zip" \
+            --title "Re:Zero INFINITY Story Viewer ${TAG}" \
+            --notes-file release-body.md \
+            --verify-tag
