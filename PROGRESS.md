@@ -252,3 +252,28 @@ own game files and the launcher does the rest locally.
 Verified on CN 2.1.8 APK: scene 232/236, portrait 990/990, voice 1284/1327,
 bgm 47/47, sound 127/132, chapter_icon 13/14 — identical to the Phase 2
 export gaps.
+
+
+## Feature pack (settings, progress, gallery, mobile, polish)
+
+- Settings: BGM/voice/SFX volume sliders + text size, persisted in
+  localStorage (`re0-story/settings`); applied to all audio elements and
+  the `--dialogue-size` CSS var. Accessible from the library topbar and the
+  player menu (Esc).
+- Progress: autosave on every beat (`re0-story/progress.auto`), Continue
+  button in the library resuming at the saved beat, ✓ read markers in
+  section lists, per-chapter completion counts on cards, completed sections
+  marked read on chain end. Fixed loadGame() not restoring `session`.
+- Gallery view: CG grid (42 icon_cg_* scenes) with lightbox + prev/next,
+  and a BGM jukebox (47 tracks) — all from data/assets.json, media served
+  from the user's extracted assets.
+- Backlog search: live filter over speaker names and translated lines with a
+  no-results note.
+- Help overlay: `?` key or topbar button (also Esc-closes overlays).
+- Mobile/touch: tap stage to advance; swipe ←/→ advance/back, swipe ↑ backlog,
+  swipe ↓ hide UI; stage click now advances on desktop too; responsive
+  layout under 720 px (smaller carousel cards, compact topbar/controls,
+  full-width stage, stacked sliders).
+- test/player_dom_smoke.mjs extended to 44 checks (settings persistence,
+  gallery/lightbox/music, autosave + continue + resume, backlog search,
+  help overlay, swipe/tap gestures).

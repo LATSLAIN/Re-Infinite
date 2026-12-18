@@ -66,7 +66,7 @@ button:hover { border-color: var(--accent); }
 #nameplate { position: absolute; top: -12px; left: 12px; background: var(--panel); border: 1px solid var(--line);
   border-radius: 999px; padding: 3px 16px; font-size: 14px; color: var(--accent); }
 #nameplate.narration { color: var(--dim); }
-#dialogue { white-space: pre-wrap; font-size: 19px; line-height: 1.7; color: var(--narration); min-height: 3.4em; }
+#dialogue { white-space: pre-wrap; font-size: var(--dialogue-size, 19px); line-height: 1.7; color: var(--narration); min-height: 3.4em; }
 #dialogue .mono { color: var(--dim); font-style: italic; }
 #next-mark { position: absolute; right: 16px; bottom: 8px; color: var(--dim); animation: bob 1s infinite; }
 @keyframes bob { 50% { transform: translateY(4px); } }
@@ -496,4 +496,161 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
 
 .chapter-card:hover .chapter-icon {
   filter: brightness(1.1);
+}
+
+
+/* =====================================================================
+   Added features: topbar actions, continue bar, gallery/music, lightbox,
+   settings/help overlays, backlog search, read markers, mobile layout
+   ===================================================================== */
+
+/* topbar buttons + continue bar */
+.topbar-btn {
+  font-size: .85rem;
+  padding: 6px 12px;
+  background: rgba(21, 26, 36, .95);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.topbar-btn:hover { border-color: #e8c766; }
+.continue-bar { display: flex; justify-content: center; padding: 12px 24px 0; }
+.continue-btn {
+  border: 1px solid rgba(232, 199, 102, .55);
+  border-radius: 999px;
+  padding: 6px 20px;
+  font-size: .86rem;
+  color: #ffe9a8;
+  background: rgba(21, 18, 10, .85);
+  box-shadow: 0 0 16px rgba(212, 175, 55, .2);
+}
+.continue-btn:hover { border-color: #e8c766; color: #fff6d0; }
+
+.chapter-progress {
+  font-size: .68rem;
+  color: #e8c766;
+  margin: 0;
+  text-align: center;
+  letter-spacing: .06em;
+}
+
+/* section list read state */
+.section-row.read { opacity: .82; border-color: rgba(140, 233, 154, .35); }
+.section-row.read span { color: #c9f7d0; }
+
+/* backlog search */
+.backlog-search {
+  flex: 1;
+  max-width: 240px;
+  margin: 0 12px;
+  font: inherit;
+  font-size: .85rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.backlog-search:focus { outline: none; border-color: var(--accent); }
+.panel header h2 { margin-right: auto; }
+
+/* gallery view */
+#view-gallery { background: var(--bg); }
+#view-gallery .topbar { justify-content: flex-start; gap: 16px; }
+#view-gallery .topbar h1 { font-size: 1.25rem; -webkit-text-fill-color: initial; background: none; color: #ffe9a8; }
+.gallery-tabs { display: flex; gap: 8px; margin-left: auto; }
+.tab-btn { font-size: .85rem; padding: 6px 14px; border-radius: 999px; }
+.tab-btn.on { border-color: #e8c766; color: #ffe9a8; background: rgba(30, 24, 10, .9); }
+.gallery-pane { flex: 1; overflow: auto; min-height: 0; }
+
+.cg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+  padding: 18px 24px 48px;
+}
+.cg-card {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  text-align: left;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.cg-card:hover { transform: translateY(-3px); border-color: #e8c766; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.cg-thumb { width: 100%; aspect-ratio: 16 / 9; background-size: cover; background-position: center; background-color: #101420; }
+.cg-label { display: block; padding: 7px 10px; font-size: .74rem; color: var(--dim); }
+
+/* music player */
+.music-list { display: grid; gap: 8px; max-width: 760px; margin: 0 auto; padding: 18px 24px 48px; width: 100%; }
+.music-row {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; text-align: left;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: .9rem;
+}
+.music-icon { font-size: .75rem; color: var(--accent); width: 14px; }
+.music-row.playing { border-color: #e8c766; color: #ffe9a8; background: rgba(30, 24, 10, .85); }
+.music-row.playing .music-icon::after { content: " ▌▌"; }
+
+/* lightbox */
+#lightbox { z-index: 40; }
+.lightbox-inner { position: relative; width: min(1100px, 94vw); display: grid; place-items: center; }
+#lightbox-img {
+  max-width: 100%; max-height: 82vh; border-radius: 10px;
+  border: 1px solid rgba(232, 199, 102, .5);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, .7);
+  background: #0a0d14;
+}
+#lightbox-caption { margin-top: 10px; color: var(--dim); font-size: .8rem; text-align: center; }
+.lightbox-btn {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  background: rgba(12, 14, 20, .8); border: 1px solid var(--line);
+  color: #ffe9a8; border-radius: 999px; width: 44px; height: 44px;
+  font-size: 1.4rem; line-height: 1; padding: 0; cursor: pointer;
+}
+.lightbox-btn:hover { border-color: #e8c766; }
+.lightbox-btn.prev { left: -54px; }
+.lightbox-btn.next { right: -54px; }
+.lightbox-btn.close { top: -46px; right: 0; transform: none; width: 36px; height: 36px; font-size: 1rem; }
+
+/* settings + help */
+.settings-rows { max-width: 380px; }
+.settings-rows input[type="range"] { width: 170px; accent-color: var(--accent); }
+.help-body { white-space: pre-line; color: var(--narration); font-size: .9rem; line-height: 1.9; }
+
+/* ---------- mobile / small screens ---------- */
+@media (max-width: 720px) {
+  html, body { font-size: 14px; }
+  .topbar { flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
+  .topbar h1 { font-size: 1.1rem; }
+  .topbar-right { flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .topbar-btn { padding: 5px 9px; font-size: .78rem; }
+  .lang-select { font-size: .78rem; padding: 5px 8px; }
+  .arc-header { padding: 10px 12px 2px; gap: 10px; }
+  .arc-header h2 { font-size: 1.1rem; min-width: 8ch; letter-spacing: .08em; }
+  .carousel-nav { gap: 10px; padding-bottom: 4px; }
+  .chapters-grid { --card-w: clamp(118px, 33vw, 160px); gap: 12px; padding-top: 8px; padding-bottom: 16px; }
+  .events-grid { --card-w: clamp(108px, 28vw, 140px); gap: 10px; }
+  .events-header { padding: 10px 14px 0; font-size: .95rem; }
+  .chapter-title { font-size: .82rem; }
+  .chapter-subtitle { font-size: .68rem; }
+  .chapter-card .chapter-info { padding: 8px 8px 10px; }
+  #stage { width: 100%; margin-top: 4px; border-radius: 0; border-left: none; border-right: none; }
+  #dialogue { font-size: calc(var(--dialogue-size, 19px) * .92); }
+  #textbox { left: 3%; right: 3%; bottom: 3%; padding: 10px 12px 12px; }
+  #choices button { min-width: 78vw; font-size: 15px; padding: 12px 16px; }
+  #controls { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+  #controls button { padding: 6px 10px; font-size: .8rem; }
+  #beat-label { margin-left: 0; width: 100%; font-size: .7rem; }
+  .panel { padding: 14px 14px; }
+  .cg-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 12px 12px 32px; }
+  .music-list { padding: 12px 12px 32px; }
+  .lightbox-btn.prev { left: 4px; }
+  .lightbox-btn.next { right: 4px; }
+  .lightbox-btn.close { top: -42px; right: 4px; }
+  .settings-rows { max-width: none; }
+  .settings-rows input[type="range"] { width: 130px; }
+  .backlog-search { max-width: 150px; margin: 0 6px; }
 }

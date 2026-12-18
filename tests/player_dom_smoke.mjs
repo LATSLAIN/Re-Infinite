@@ -143,6 +143,93 @@ const afterUp = { main: grid._intoView?.length || 0, events: evGrid._intoView?.l
 check("ArrowUp scrolls the main carousel back into view",
   afterUp.main > afterDown.main, JSON.stringify(afterUp));
 
+// --- settings: volume sliders + text size persist ---
+$("#vol-bgm").value = "50";
+$("#vol-bgm").oninput({ target: { value: "50" } });
+$("#vol-voice").oninput({ target: { value: "25" } });
+$("#vol-sfx").oninput({ target: { value: "40" } });
+$("#text-size-select").onchange({ target: { value: "large" } });
+const storedSettings = JSON.parse(globalThis.localStorage.getItem("re0-story/settings") || "{}");
+check("settings sliders update values and persist",
+  hook.settings.bgm === 0.5 && hook.settings.voice === 0.25 && hook.settings.sfx === 0.4
+  && hook.settings.textSize === "large" && storedSettings.bgm === 0.5 && storedSettings.textSize === "large",
+  JSON.stringify(hook.settings));
+$("#btn-settings").onclick();
+check("settings overlay opens", !$("#settings").classList.contains("hidden"));
+
+// --- gallery: CG cards + music list + lightbox ---
+$("#btn-gallery").onclick();
+await tick(30);
+const expectCg = Object.keys(globalThis.data.assets.scene).filter(n => n.startsWith("icon_cg_")).length;
+const expectBgm = Object.keys(globalThis.data.assets.bgm).length;
+check("gallery opens with all CG cards",
+  !$("#view-gallery").classList.contains("hidden") && $("#cg-grid").children.length === expectCg,
+  `${$("#cg-grid").children.length}/${expectCg}`);
+check("music list has all tracks",
+  $("#music-list").children.length === expectBgm, `${$("#music-list").children.length}/${expectBgm}`);
+$("#cg-grid").children[0]?.onclick?.();
+const cgSrc = $("#lightbox-img").src;
+check("CG lightbox opens with a scene image",
+  !$("#lightbox").classList.contains("hidden") && /icon_cg_/.test(cgSrc), cgSrc);
+$("#lightbox-next").onclick();
+check("lightbox next changes image", $("#lightbox-img").src !== cgSrc && /icon_cg_/.test($("#lightbox-img").src), $("#lightbox-img").src);
+$("#lightbox-close").onclick();
+check("lightbox closes", $("#lightbox").classList.contains("hidden"));
+$("#tab-music").onclick();
+check("music tab switches panes",
+  !$("#gallery-music").classList.contains("hidden") && $("#gallery-cg").classList.contains("hidden"));
+$("#gallery-back").onclick();
+await tick(20);
+check("gallery back returns to library", !$("#view-library").classList.contains("hidden"));
+
+// --- progress: autosave + continue bar + resume ---
+const auto = hook.progress.auto;
+check("autosave records session + beat",
+  !!auto?.session && auto.beatId != null, JSON.stringify(auto?.session) + " beat " + auto?.beatId);
+check("continue bar visible with section name",
+  !$("#continue-bar").classList.contains("hidden") && ($("#btn-continue").textContent || "").length > 0,
+  $("#btn-continue").textContent);
+const savedBeat = auto.beatId;
+$("#btn-continue").onclick();
+await tick(30);
+check("continue resumes at the saved beat",
+  hook.player?.beat?.id === savedBeat, `${hook.player?.beat?.id} vs ${savedBeat}`);
+
+// --- backlog + search filter ---
+hook.openBacklog();
+const bkCount = $("#backlog-list").children.length;
+check("backlog opens with entries", bkCount > 0, `${bkCount}`);
+$("#backlog-search").value = "zzzz-no-match";
+$("#backlog-search").oninput();
+const noResult = $("#backlog-list").children.length === 1 && ($("#backlog-list").children[0].textContent || "").length > 0;
+check("backlog search shows a no-results note", noResult, $("#backlog-list").children[0]?.textContent);
+$("#backlog-search").value = "";
+$("#backlog-search").oninput();
+check("clearing backlog search restores entries", $("#backlog-list").children.length === bkCount);
+$("#backlog").classList.add("hidden");
+
+// --- help overlay ---
+$("#btn-help").onclick();
+check("help overlay opens", !$("#help").classList.contains("hidden"));
+globalThis.dispatchEvent({ type: "keydown", key: "Escape", target: {}, preventDefault() {} });
+check("Escape closes help overlay", $("#help").classList.contains("hidden"));
+
+// --- touch gestures on the stage ---
+const stageEl = $("#stage");
+if (hook.player?.state === "typing") hook.player.finishLine();
+const beatBeforeSwipe = hook.player?.beat?.id;
+stageEl._emit("touchstart", { touches: [{ clientX: 240, clientY: 120 }] });
+stageEl._emit("touchend", { changedTouches: [{ clientX: 120, clientY: 120 }], target: {} });
+await tick(20);
+check("swipe left advances the story",
+  hook.player?.beat?.id !== beatBeforeSwipe, `${beatBeforeSwipe} -> ${hook.player?.beat?.id}`);
+stageEl._emit("touchstart", { touches: [{ clientX: 200, clientY: 100 }] });
+stageEl._emit("touchend", { changedTouches: [{ clientX: 200, clientY: 220 }], target: {} });
+check("swipe down toggles hide UI", hook.uiHidden === true);
+stageEl._emit("touchstart", { touches: [{ clientX: 200, clientY: 100 }] });
+stageEl._emit("touchend", { changedTouches: [{ clientX: 200, clientY: 100 }], target: {} });
+check("tap re-shows UI when hidden", hook.uiHidden === false);
+
 console.log("\n=== RESULTS ===");
 console.log(`${errors.length === 0 ? "ALL PASSED" : "FAILURES: " + errors.length}`);
 process.exit(errors.length > 0 ? 1 : 0);

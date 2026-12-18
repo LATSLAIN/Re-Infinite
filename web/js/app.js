@@ -19,6 +19,95 @@ let player = null;
 let session = null;   // {kind:'section'|'extra', group?, id}
 let lastChapterId = null;   // chapter whose section list is currently shown
 let currentLang = localStorage.getItem("re0-story/lang") || "zh";  // "zh" | "en" | "jp"
+
+// ---------------------------------------------------------------- settings & progress
+const SETTINGS_KEY = "re0-story/settings";
+const PROGRESS_KEY = "re0-story/progress";
+const TEXT_SIZES = { small: "16px", medium: "19px", large: "23px" };
+
+function loadStored(key, fallback) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || "null");
+    return v && typeof v === "object" ? { ...fallback, ...v } : { ...fallback };
+  } catch { return { ...fallback }; }
+}
+function persistStored(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
+
+let settings = loadStored(SETTINGS_KEY, { bgm: 0.7, voice: 1, sfx: 0.8, textSize: "medium" });
+let progress = loadStored(PROGRESS_KEY, { read: {}, auto: null });
+if (!progress.read) progress.read = {};
+function persistSettings() { persistStored(SETTINGS_KEY, settings); }
+function persistProgress() { persistStored(PROGRESS_KEY, progress); }
+
+// Push current settings into the DOM / audio elements.
+function applySettings() {
+  const bgm = $("#bgm-audio"); if (bgm) bgm.volume = settings.bgm;
+  const voice = $("#voice-audio"); if (voice) voice.volume = settings.voice;
+  const snd = $("#sound-audio"); if (snd) snd.volume = settings.sfx;
+  const root = document.documentElement;
+  if (root?.style && typeof root.style.setProperty === "function") {
+    root.style.setProperty("--dialogue-size", TEXT_SIZES[settings.textSize] || TEXT_SIZES.medium);
+  }
+  for (const [id, val] of [["#vol-bgm", settings.bgm], ["#vol-voice", settings.voice], ["#vol-sfx", settings.sfx]]) {
+    const el = $(id);
+    if (el) el.value = String(Math.round(val * 100));
+  }
+  const ts = $("#text-size-select");
+  if (ts) ts.value = settings.textSize;
+}
+
+// ---------------------------------------------------------------- progress / autosave
+function sectionChainOf(s) {
+  if (!s) return null;
+  if (s.kind === "section") return data?.chapters?.sections?.[String(s.id)]?.chains?.story?.order || null;
+  const e = (data?.chapters?.extra_stories?.[s.group] ?? []).find(x => x.id === s.id);
+  return e?.beats || null;
+}
+
+function autoSave(b, idx) {
+  if (!session) return;
+  progress.auto = { session, idx: idx ?? 0, beatId: b?.id ?? null, at: Date.now() };
+  persistProgress();
+  updateContinueUI();
+}
+
+function updateContinueUI() {
+  const bar = $("#continue-bar");
+  const btn = $("#btn-continue");
+  if (!bar || !btn) return;
+  const a = progress.auto;
+  let label = "";
+  if (a?.session) {
+    const s = a.session;
+    if (s.kind === "section") {
+      const sec = data?.chapters?.sections?.[String(s.id)];
+      label = getTranslatedSection(sec?.name) || sec?.name || "";
+    } else {
+      const e = (data?.chapters?.extra_stories?.[s.group] ?? []).find(x => x.id === s.id);
+      label = getTranslatedSection(e?.name) ?? e?.name ?? "";
+    }
+  }
+  if (label) {
+    btn.textContent = `${ui("continue")}: ${label}`;
+    bar.classList.remove("hidden");
+  } else {
+    bar.classList.add("hidden");
+  }
+}
+
+function resumeAuto() {
+  const a = progress.auto;
+  if (!a?.session) return;
+  const chain = sectionChainOf(a.session);
+  if (!chain?.length) { toast(ui("noSave")); return; }
+  session = a.session;
+  // Prefer the saved beat id (robust across branch splices); fall back to idx.
+  const startBeat = (a.beatId != null && chain.includes(a.beatId))
+    ? a.beatId : chain[Math.min(a.idx ?? 0, chain.length - 1)];
+  playChain(chain, startBeat);
+}
 // ---------------------------------------------------------------- i18n packs
 // One pack per language (tools/extract_i18n.py):
 //   { lines: {beatId: text}, names: {key: name}, chapters: {...}, sections: {...} }
@@ -179,6 +268,13 @@ async function boot() {
 // ---------------------------------------------------------------- library
 // Card artwork for a chapter: chapter_icon -> the chapter's first story-beat
 // background -> a neutral placeholder, so no card is ever blank.
+function chapterProgress(chapter) {
+  const storySections = (chapter.section_ids || []).filter(sid =>
+    (data.chapters.sections?.[String(sid)]?.chains?.story?.beat_count ?? 0) > 0);
+  const read = storySections.filter(sid => progress.read?.[String(sid)]).length;
+  return { read, total: storySections.length };
+}
+
 function chapterArtUrl(chapter) {
   if (chapter.chapter_icon) return "/assets/chapter_icon/" + chapter.chapter_icon + ".png";
   const sceneAssets = data.assets?.scene || {};
@@ -236,6 +332,8 @@ function renderLibrary() {
       '<div class="chapter-info">' +
         '<h3 class="chapter-title">' + esc(titleEn) + '</h3>' +
         (subtitle ? '<p class="chapter-subtitle">' + esc(subtitle) + '</p>' : '') +
+        (() => { const cp = chapterProgress(chapter);
+                 return cp.read > 0 ? `<p class="chapter-progress">${cp.read}/${cp.total} ✓</p>` : ""; })() +
       '</div>';
 
     btn.onclick = () => onChapterCardClick(btn, cid);
@@ -270,6 +368,8 @@ function renderLibrary() {
         '<div class="chapter-info">' +
           '<h3 class="chapter-title">' + esc(titleEn) + '</h3>' +
           (subtitle ? '<p class="chapter-subtitle">' + esc(subtitle) + '</p>' : '') +
+          (() => { const cp = chapterProgress(chapter);
+                   return cp.read > 0 ? `<p class="chapter-progress">${cp.read}/${cp.total} ✓</p>` : ""; })() +
         '</div>';
 
       evtBtn.onclick = () => renderSections(cid);
@@ -290,6 +390,7 @@ function renderLibrary() {
 
   show("view-library");
   initChapterCarousel();
+  updateContinueUI();
 }
 
 // ---------------------------------------------------------------- chapter carousel
@@ -481,9 +582,10 @@ function initChapterCarousel() {
     // story-only viewer: skip battle-only sections entirely
     if (!chain.beat_count) continue;
     const after = sec.chains?.story_after ?? { beat_count: 0 };
+    const read = !!progress.read?.[String(sid)];
     const btn = document.createElement("button");
-    btn.className = "section-row";
-    btn.innerHTML = `<span>${esc(getTranslatedSection(sec.name) ?? sec.name ?? sid)}</span>`;
+    btn.className = "section-row" + (read ? " read" : "");
+    btn.innerHTML = `<span>${read ? "✓ " : ""}${esc(getTranslatedSection(sec.name) ?? sec.name ?? sid)}</span>`;
     btn.onclick = () => startSection(sid);
     list.appendChild(btn);
     shown++;
@@ -704,6 +806,7 @@ function viewAdapter() {
       const voiceAudio = $("#voice-audio");
       if (b.voice) {
         voiceAudio.src = assetUrl("voice", b.voice);
+        voiceAudio.volume = settings.voice;
         voiceAudio.play().catch(() => {}); // ignore autoplay policy
         tag("#tag-voice", b.voice);
       } else {
@@ -717,8 +820,7 @@ function viewAdapter() {
         if (bgmAudio.src !== assetUrl("bgm", b.music)) {
           const nextBgm = assetUrl("bgm", b.music);
           if (bgmAudio.src) {
-            // Crossfade BGM
-            bgmAudio.volume = 1;
+            // Crossfade BGM (target volume from settings)
             const fadeOut = setInterval(() => {
               bgmAudio.volume = Math.max(0, bgmAudio.volume - 0.1);
               if (bgmAudio.volume <= 0) {
@@ -727,14 +829,14 @@ function viewAdapter() {
                 bgmAudio.volume = 0;
                 bgmAudio.play().catch(() => {});
                 const fadeIn = setInterval(() => {
-                  bgmAudio.volume = Math.min(1, bgmAudio.volume + 0.05);
-                  if (bgmAudio.volume >= 1) clearInterval(fadeIn);
+                  bgmAudio.volume = Math.min(settings.bgm, bgmAudio.volume + 0.05);
+                  if (bgmAudio.volume >= settings.bgm) clearInterval(fadeIn);
                 }, 100);
               }
             }, 100);
           } else {
             bgmAudio.src = nextBgm;
-            bgmAudio.volume = 1;
+            bgmAudio.volume = settings.bgm;
             bgmAudio.play().catch(() => {});
           }
         }
@@ -753,7 +855,7 @@ function viewAdapter() {
           if (clean) {
             const se = $("#sound-audio");
             se.src = assetUrl("sound", clean);
-            se.volume = 0.8;
+            se.volume = settings.sfx;
             se.play().catch(() => {});
           }
         });
@@ -761,6 +863,7 @@ function viewAdapter() {
       $("#beat-label").textContent = b.label;
       this._currentBeatId = b.id;
       this._currentBeatLines = b.lines;
+      autoSave(b, player?.idx);
     },
     onLineStart() { $("#dialogue").textContent = ""; },
     onTextProgress(part) { $("#dialogue").textContent = part; },
@@ -817,7 +920,15 @@ function viewAdapter() {
       });
       el.classList.remove("hidden");
     },
-    onChainEnd() { toast(ui("chainEnd")); },
+    onChainEnd() {
+      if (session?.kind === "section") {
+        progress.read[String(session.id)] = true;
+      }
+      progress.auto = null;          // finished — nothing to continue to
+      persistProgress();
+      updateContinueUI();
+      toast(ui("chainEnd"));
+    },
   };
 }
 function tag(sel, value) {
@@ -871,20 +982,118 @@ function renderRichTranslated(beatId, lineIdx, text) {
   }
   return span;
 }
+// ---------------------------------------------------------------- gallery / music
+function cgNames() {
+  return Object.keys(data?.assets?.scene || {}).filter(n => n.startsWith("icon_cg_")).sort();
+}
+let lightboxIdx = 0;
+function renderCgGallery() {
+  const grid = $("#cg-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  for (const name of cgNames()) {
+    const b = document.createElement("button");
+    b.className = "cg-card";
+    b.dataset.name = name;
+    b.innerHTML = `<div class="cg-thumb" style="background-image:url(${assetUrl("scene", name)})"></div>` +
+      `<span class="cg-label">${esc(name)}</span>`;
+    b.onclick = () => openLightbox(name);
+    grid.appendChild(b);
+  }
+}
+function openLightbox(name) {
+  const names = cgNames();
+  if (!names.length) return;
+  lightboxIdx = Math.max(0, names.indexOf(name));
+  $("#lightbox-img").src = assetUrl("scene", names[lightboxIdx]);
+  $("#lightbox-caption").textContent = names[lightboxIdx];
+  $("#lightbox").classList.remove("hidden");
+}
+function stepLightbox(dir) {
+  const names = cgNames();
+  if (!names.length) return;
+  lightboxIdx = (lightboxIdx + dir + names.length) % names.length;
+  openLightbox(names[lightboxIdx]);
+}
+function closeLightbox() { $("#lightbox")?.classList.add("hidden"); }
+
+let currentTrack = null;
+function renderMusicList() {
+  const list = $("#music-list");
+  if (!list) return;
+  const names = Object.keys(data?.assets?.bgm || {}).sort();
+  list.innerHTML = "";
+  for (const name of names) {
+    const row = document.createElement("button");
+    row.className = "music-row" + (name === currentTrack ? " playing" : "");
+    row.dataset.name = name;
+    row.innerHTML = `<span class="music-icon">▶</span><span>${esc(name)}</span>`;
+    row.onclick = () => toggleMusic(name);
+    list.appendChild(row);
+  }
+}
+function updateMusicHighlight() {
+  for (const r of document.querySelectorAll(".music-row"))
+    r.classList.toggle("playing", r.dataset.name === currentTrack);
+}
+function toggleMusic(name) {
+  const audio = $("#music-audio");
+  if (!audio) return;
+  if (currentTrack === name) {
+    if (audio.paused) audio.play().catch(() => {});
+    else audio.pause();
+    return;
+  }
+  currentTrack = name;
+  audio.src = assetUrl("bgm", name);
+  audio.volume = settings.bgm;
+  audio.play().catch(() => {});
+  updateMusicHighlight();
+}
+function stopMusic() {
+  const audio = $("#music-audio");
+  if (audio) {
+    try { audio.pause(); audio.src = ""; } catch {}
+  }
+  currentTrack = null;
+  updateMusicHighlight();
+}
+function switchGalleryTab(tab) {
+  $("#gallery-cg")?.classList.toggle("hidden", tab !== "cg");
+  $("#gallery-music")?.classList.toggle("hidden", tab !== "music");
+  $("#tab-cg")?.classList.toggle("on", tab === "cg");
+  $("#tab-music")?.classList.toggle("on", tab === "music");
+  if (tab === "music") renderMusicList();
+  else renderCgGallery();
+}
+function openGallery() {
+  show("view-gallery");
+  switchGalleryTab("cg");
+  renderCgGallery();
+  renderMusicList();
+}
+
 // ---------------------------------------------------------------- controls
 function show(viewId) {
   $$(".view").forEach(v => v.classList.add("hidden"));
   $("#" + viewId).classList.remove("hidden");
+  if (viewId !== "view-gallery") stopMusic();
 }
 function updateAutoSkipButtons() {
   $("#btn-auto").classList.toggle("on", !!player?.auto);
   $("#btn-skip").classList.toggle("on", !!player?.skip);
   $("#speed-select").value = String(player?.speedMultiplier ?? 1);
 }
-function openBacklog() {
+function renderBacklog(filter = "") {
   const list = $("#backlog-list");
+  if (!list) return;
   list.innerHTML = "";
-  const entries = player?.backlog ?? [];
+  const q = filter.trim().toLowerCase();
+  const entries = (player?.backlog ?? []).filter(e => {
+    if (!q) return true;
+    if ((getTranslatedName(e.name) ?? "").toLowerCase().includes(q)) return true;
+    return e.lines.some((l, li) => getTranslatedLine(e.id, li, l).toLowerCase().includes(q));
+  });
   for (const e of entries) {
     const div = document.createElement("div");
     div.className = "entry";
@@ -898,6 +1107,17 @@ function openBacklog() {
     }
     list.appendChild(div);
   }
+  if (!entries.length) {
+    const none = document.createElement("div");
+    none.className = "entry";
+    none.textContent = ui("noResults");
+    list.appendChild(none);
+  }
+}
+function openBacklog() {
+  const s = $("#backlog-search");
+  if (s) s.value = "";
+  renderBacklog("");
   $("#backlog").classList.remove("hidden");
 }
 function toast(msg) {
@@ -975,6 +1195,24 @@ const UI = {
   noSave:      { zh: "找不到存檔", en: "No save found", jp: "セーブが見つかりません" },
   emptyChain:  { zh: "存檔指向空白章節", en: "Save points to an empty chain", jp: "セーブの先が空です" },
   loaded:      { zh: "已讀取", en: "Loaded", jp: "読み込みました" },
+  continue:    { zh: "繼續", en: "Continue", jp: "続きから" },
+  gallery:     { zh: "畫廊", en: "Gallery", jp: "ギャラリー" },
+  settings:    { zh: "設定", en: "Settings", jp: "設定" },
+  cgs:         { zh: "CG 鑑賞", en: "CGs", jp: "CG" },
+  music:       { zh: "音樂", en: "Music", jp: "音楽" },
+  helpTitle:   { zh: "操作說明", en: "Controls", jp: "操作説明" },
+  helpBody:    { zh: "Space / Enter：前進　Backspace：後退\nA：自動　S：略過　L：記錄　H：隱藏介面\nF：全螢幕　Esc：選單\n手機：點擊前進；左右滑動前進／後退；上滑開啟記錄；下滑隱藏介面",
+                 en: "Space / Enter: advance   Backspace: back\nA: auto   S: skip   L: log   H: hide UI\nF: fullscreen   Esc: menu\nTouch: tap to advance; swipe left/right to advance/back; swipe up for backlog; swipe down to hide UI",
+                 jp: "Space / Enter：進む　Backspace：戻る\nA：オート　S：スキップ　L：ログ　H：UIを隠す\nF：全画面　Esc：メニュー\nタッチ：タップで進む／左右スワイプで進む・戻る／上スワイプでログ／下スワイプでUIを隠す" },
+  volBgm:      { zh: "BGM 音量", en: "BGM volume", jp: "BGM 音量" },
+  volVoice:    { zh: "語音音量", en: "Voice volume", jp: "ボイス音量" },
+  volSfx:      { zh: "音效音量", en: "SFX volume", jp: "効果音音量" },
+  textSize:    { zh: "文字大小", en: "Text size", jp: "文字サイズ" },
+  sizeSmall:   { zh: "小", en: "Small", jp: "小" },
+  sizeMedium:  { zh: "中", en: "Medium", jp: "中" },
+  sizeLarge:   { zh: "大", en: "Large", jp: "大" },
+  search:      { zh: "搜尋…", en: "Search…", jp: "検索…" },
+  noResults:   { zh: "沒有符合的記錄", en: "No matching entries", jp: "該当なし" },
 };
 
 function ui(key, ...args) {
@@ -993,6 +1231,8 @@ function applyUiLang() {
   }
   const hideBtn = $("#btn-hide");
   if (hideBtn) hideBtn.textContent = ui(uiHidden ? "show" : "hide");
+  const bs = $("#backlog-search");
+  if (bs) bs.placeholder = ui("search");
 }
 function esc(s) { const A = String.fromCharCode(38); return String(s).replace(/&/g, A + "amp;").replace(/</g, A + "lt;").replace(/>/g, A + "gt;").replace(/"/g, A + "quot;"); }
 function saveGame() {
@@ -1012,6 +1252,7 @@ function loadGame() {
     chain = e?.beats;
   }
   if (!chain?.length) return toast(ui("emptyChain"));
+  session = s;
   playChain(chain, chain[Math.min(save.idx ?? 0, chain.length - 1)]);
   $("#menu").classList.add("hidden");
   toast(ui("loaded"));
@@ -1031,18 +1272,55 @@ function toggleHide() {
   $("#btn-hide").textContent = ui(uiHidden ? "show" : "hide");
 }
 $("#btn-hide").onclick = toggleHide;
-// tapping the stage while hidden re-shows the UI
-$("#stage").addEventListener("click", () => {
+// click/tap the stage: re-show UI when hidden, otherwise advance
+$("#stage").addEventListener("click", (e) => {
+  const tgt = e?.target;
+  if (tgt?.closest?.("button")) return;
   if (uiHidden && !$("#choices").classList.contains("hidden")) return;
   if (uiHidden) { toggleHide(); return false; }
+  if (player && player.state !== "done" && $("#choices").classList.contains("hidden")) player.advance();
 });
+
+// touch gestures: tap = advance, swipe ←/→ = advance/back,
+// swipe up = backlog, swipe down = hide/show UI
+let touchStart = null;
+$("#stage").addEventListener("touchstart", (e) => {
+  if (!e.touches || e.touches.length !== 1) { touchStart = null; return; }
+  const t = e.touches[0];
+  touchStart = { x: t.clientX, y: t.clientY, at: Date.now() };
+}, { passive: true });
+$("#stage").addEventListener("touchend", (e) => {
+  const s = touchStart; touchStart = null;
+  if (!s) return;
+  const t = e.changedTouches?.[0];
+  if (!t) return;
+  const dx = t.clientX - s.x, dy = t.clientY - s.y;
+  const adx = Math.abs(dx), ady = Math.abs(dy);
+  const choicesOpen = !$("#choices").classList.contains("hidden");
+  if (adx < 30 && ady < 30) {                 // tap
+    const tgt = e.target;
+    if (tgt?.closest?.("button")) return;
+    if (uiHidden) { toggleHide(); return; }
+    if (player && player.state !== "done" && !choicesOpen) player.advance();
+  } else if (choicesOpen) {
+    return;                                   // don't swipe past choices
+  } else if (adx > 50 && adx > ady) {         // horizontal swipe
+    if (dx < 0) { if (player && player.state !== "done") player.advance(); }
+    else player?.back();
+  } else if (ady > 50) {                      // vertical swipe
+    if (dy < 0) openBacklog(); else toggleHide();
+  }
+}, { passive: true });
 $("#btn-save").onclick = saveGame;
 $("#btn-load").onclick = loadGame;
 $("#menu-save").onclick = saveGame;
 $("#menu-load").onclick = loadGame;
-$("#menu-library").onclick = () => show("view-library");
-$("#btn-back").onclick = () => show("view-sections");
-$("[data-back]").onclick = () => show("view-library");
+$("#menu-library").onclick = () => { show("view-library"); renderLibrary(); };
+$("#btn-back").onclick = () => {
+  if (lastChapterId != null) renderSections(lastChapterId);
+  else show("view-sections");
+};
+$("[data-back]").onclick = () => { show("view-library"); renderLibrary(); };
 $("[data-close-backlog]").onclick = () => $("#backlog").classList.add("hidden");
 $("[data-close-menu]").onclick = () => $("#menu").classList.add("hidden");
 $("#speed-select").onchange = (e) => {
@@ -1055,12 +1333,50 @@ for (const id of ["#lang-select", "#lang-select-menu"]) {
   const el = $(id);
   if (el) el.onchange = (e) => setLanguage(e.target.value);
 }
+
+// ---- settings (volumes + text size)
+function openSettings() { applySettings(); $("#settings").classList.remove("hidden"); }
+$("#btn-settings").onclick = openSettings;
+$("#menu-settings").onclick = () => { $("#menu").classList.add("hidden"); openSettings(); };
+$("[data-close-settings]").onclick = () => $("#settings").classList.add("hidden");
+for (const [id, key] of [["#vol-bgm", "bgm"], ["#vol-voice", "voice"], ["#vol-sfx", "sfx"]]) {
+  const el = $(id);
+  if (el) el.oninput = (e) => {
+    settings[key] = Number(e.target.value) / 100;
+    persistSettings();
+    applySettings();
+  };
+}
+const textSizeSel = $("#text-size-select");
+if (textSizeSel) textSizeSel.onchange = (e) => {
+  settings.textSize = e.target.value;
+  persistSettings();
+  applySettings();
+};
+applySettings();
+
+// ---- gallery / music / lightbox / help / continue / backlog search
+$("#btn-gallery").onclick = openGallery;
+$("#gallery-back").onclick = () => { show("view-library"); renderLibrary(); };
+$("#tab-cg").onclick = () => switchGalleryTab("cg");
+$("#tab-music").onclick = () => switchGalleryTab("music");
+$("#lightbox-close").onclick = closeLightbox;
+$("#lightbox-prev").onclick = () => stepLightbox(-1);
+$("#lightbox-next").onclick = () => stepLightbox(1);
+$("#lightbox").onclick = (e) => { if (e.target === $("#lightbox")) closeLightbox(); };
+$("#btn-help").onclick = () => $("#help").classList.remove("hidden");
+$("[data-close-help]").onclick = () => $("#help").classList.add("hidden");
+$("#btn-continue").onclick = resumeAuto;
+const bkSearch = $("#backlog-search");
+if (bkSearch) bkSearch.oninput = () => renderBacklog(bkSearch.value);
 // ---------------------------------------------------------------- keyboard
 window.addEventListener("keydown", (e) => {
   if ($("#view-player").classList.contains("hidden")) return;
-  const overlayOpen = ["#backlog", "#menu"].some(s => !$(s).classList.contains("hidden"));
+  const overlayOpen = ["#backlog", "#menu", "#help", "#settings", "#lightbox"]
+    .some(s => !$(s).classList.contains("hidden"));
   if (e.key === "Escape") {
     $("#backlog").classList.add("hidden");
+    for (const id of ["#help", "#settings", "#lightbox"]) $(id).classList.add("hidden");
     if (overlayOpen) $("#menu").classList.add("hidden");
     else $("#menu").classList.remove("hidden");
     e.preventDefault();
@@ -1080,6 +1396,18 @@ window.addEventListener("keydown", (e) => {
       break;
   }
 });
+// global shortcuts (library / gallery): ? toggles help, Escape closes overlays
+window.addEventListener("keydown", (e) => {
+  const tn = e.target?.tagName;
+  if (tn === "INPUT" || tn === "TEXTAREA" || tn === "SELECT") return;
+  if (e.key === "?") { $("#help")?.classList.toggle("hidden"); e.preventDefault(); return; }
+  if (e.key === "Escape") {
+    for (const id of ["lightbox", "help", "settings"]) {
+      const el = $("#" + id);
+      if (el && !el.classList.contains("hidden")) { el.classList.add("hidden"); e.preventDefault(); return; }
+    }
+  }
+});
 boot().catch(err => {
   document.body.innerHTML =
     `<pre style="color:#f88;padding:20px">failed to load data:\n${esc(err.message)}\n\nRun: python3 tools/extract_story.py</pre>`;
@@ -1090,6 +1418,9 @@ window.__re0story = {
   get uiHidden() { return uiHidden; },
   get lang() { return currentLang; },
   get packs() { return packs; },
+  get settings() { return settings; },
+  get progress() { return progress; },
   startSection, startExtra, setLanguage, playChain,
   getTranslatedLine, getTranslatedName, getTranslatedChapter, getTranslatedSection,
+  applySettings, openGallery, renderBacklog, openBacklog,
 };

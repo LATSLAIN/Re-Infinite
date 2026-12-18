@@ -2,8 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Re:Zero INFINITY — Story Viewer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0d12'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23e8c766'%3E%E2%97%86%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="/styles.css">
 <script>
   // Debug/screenshot aid: with ?shot=1, hold the load event until boot() has
@@ -27,6 +28,9 @@
     <header class="topbar">
       <h1>Re:Zero <span>INFINITY</span> — Story Viewer</h1>
       <div class="topbar-right">
+        <button id="btn-gallery" class="topbar-btn" data-i18n="gallery">Gallery</button>
+        <button id="btn-help" class="topbar-btn" aria-label="Help" title="?">?</button>
+        <button id="btn-settings" class="topbar-btn" data-i18n="settings">Settings</button>
         <select id="lang-select" class="lang-select" aria-label="Language">
           <option value="zh">中文</option>
           <option value="en">English</option>
@@ -34,6 +38,9 @@
         </select>
       </div>
     </header>
+    <div id="continue-bar" class="continue-bar hidden">
+      <button id="btn-continue" class="continue-btn"></button>
+    </div>
     <header class="arc-header">
       <span class="arc-deco left">◆</span>
       <h2 id="arc-title">…</h2>
@@ -54,6 +61,24 @@
       <h1 id="sections-title"></h1>
     </header>
     <ol id="section-list"></ol>
+  </section>
+
+  <!-- ============ gallery (CGs + music) ============ -->
+  <section id="view-gallery" class="view hidden">
+    <header class="topbar">
+      <button id="gallery-back" class="back" data-i18n="back">← 章節</button>
+      <h1 data-i18n="gallery">Gallery</h1>
+      <div class="gallery-tabs">
+        <button id="tab-cg" class="tab-btn on" data-i18n="cgs">CGs</button>
+        <button id="tab-music" class="tab-btn" data-i18n="music">Music</button>
+      </div>
+    </header>
+    <div id="gallery-cg" class="gallery-pane">
+      <div id="cg-grid" class="cg-grid"></div>
+    </div>
+    <div id="gallery-music" class="gallery-pane hidden">
+      <div id="music-list" class="music-list"></div>
+    </div>
   </section>
 
   <!-- ============ player ============ -->
@@ -111,7 +136,11 @@
 
   <div id="backlog" class="overlay hidden">
     <div class="panel">
-      <header><h2 data-i18n="backlog"> Backlog</h2><button data-close-backlog>✕</button></header>
+      <header>
+        <h2 data-i18n="backlog"> Backlog</h2>
+        <input id="backlog-search" class="backlog-search" type="search" placeholder="Search…" aria-label="Search">
+        <button data-close-backlog>✕</button>
+      </header>
       <div id="backlog-list"></div>
     </div>
   </div>
@@ -135,6 +164,7 @@
             <option value="999" data-i18n="instant">instant</option>
           </select>
         </label>
+        <button id="menu-settings" data-i18n="settings">Settings</button>
         <button id="menu-load" data-i18n="menuLoad">Load save</button>
         <button id="menu-save" data-i18n="menuSave">Save now</button>
         <button id="menu-library" data-i18n="menuLibrary">Back to library</button>
@@ -143,11 +173,50 @@
     </div>
   </div>
 
+  <div id="settings" class="overlay hidden">
+    <div class="panel settings-panel">
+      <header><h2 data-i18n="settings">Settings</h2><button data-close-settings>✕</button></header>
+      <div class="menu-rows settings-rows">
+        <label><span data-i18n="volBgm">BGM volume</span>
+          <input id="vol-bgm" type="range" min="0" max="100" step="1" value="70"></label>
+        <label><span data-i18n="volVoice">Voice volume</span>
+          <input id="vol-voice" type="range" min="0" max="100" step="1" value="100"></label>
+        <label><span data-i18n="volSfx">SFX volume</span>
+          <input id="vol-sfx" type="range" min="0" max="100" step="1" value="80"></label>
+        <label><span data-i18n="textSize">Text size</span>
+          <select id="text-size-select">
+            <option value="small" data-i18n="sizeSmall">Small</option>
+            <option value="medium" data-i18n="sizeMedium" selected>Medium</option>
+            <option value="large" data-i18n="sizeLarge">Large</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div id="help" class="overlay hidden">
+    <div class="panel">
+      <header><h2 data-i18n="helpTitle">Controls</h2><button data-close-help>✕</button></header>
+      <div id="help-body" class="help-body" data-i18n="helpBody"></div>
+    </div>
+  </div>
+
+  <div id="lightbox" class="overlay hidden">
+    <div class="lightbox-inner">
+      <button id="lightbox-close" class="lightbox-btn close" aria-label="Close">✕</button>
+      <button id="lightbox-prev" class="lightbox-btn prev" aria-label="Previous">‹</button>
+      <img id="lightbox-img" src="" alt="">
+      <button id="lightbox-next" class="lightbox-btn next" aria-label="Next">›</button>
+      <div id="lightbox-caption"></div>
+    </div>
+  </div>
+
   <audio id="bgm-audio" loop preload="auto"></audio>
   <audio id="voice-audio" preload="auto"></audio>
   <audio id="sound-audio" preload="auto"></audio>
+  <audio id="music-audio" loop preload="auto"></audio>
 
 </div>
-<script type="module" src="/js/app.js?v=6"></script>
+<script type="module" src="/js/app.js?v=7"></script>
 </body>
 </html>

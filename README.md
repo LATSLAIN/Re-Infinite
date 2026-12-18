@@ -35,6 +35,22 @@ The viewer's UI and story text (`data/*.json`) ship in the repo; the media
 (backgrounds, portraits, voice, BGM, SFX, chapter art) comes from your own
 game file via the launcher.
 
+## Features
+
+- **Story playback** — dialogue, portraits, backgrounds, voice, BGM, SFX, scene
+  effects, choices, auto/skip/speed, backlog (with search), hide-UI, fullscreen
+- **Library carousel** — ornate arc cards for the 12 main chapters plus an
+  events strip, with keyboard navigation (arrows / Enter) and hover titles
+- **Three languages** — 中文 / English / 日本語, switchable at any time
+- **Continue & progress** — autosaves your beat, "Continue" button in the
+  library, ✓ read markers and per-chapter completion counts
+- **Settings** — BGM / voice / SFX volume sliders and text size, persisted
+- **Gallery** — 42 CG illustrations in a lightbox viewer, plus a music player
+  for all 47 BGM tracks
+- **Mobile / touch** — tap to advance, swipe left/right to advance/back,
+  swipe up for backlog, swipe down to hide UI; responsive phone layout
+- **Controls help** — `?` or the `?` button shows keyboard/touch shortcuts
+
 ## Layout
 
 ```
