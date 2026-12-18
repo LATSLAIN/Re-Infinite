@@ -177,6 +177,20 @@ async function boot() {
   }
 }
 // ---------------------------------------------------------------- library
+// Card artwork for a chapter: chapter_icon -> the chapter's first story-beat
+// background -> a neutral placeholder, so no card is ever blank.
+function chapterArtUrl(chapter) {
+  if (chapter.chapter_icon) return "/assets/chapter_icon/" + chapter.chapter_icon + ".png";
+  const sceneAssets = data.assets?.scene || {};
+  for (const sid of chapter.section_ids || []) {
+    const order = data.chapters.sections?.[String(sid)]?.chains?.story?.order;
+    if (!order?.length) continue;
+    const scene = data.beats?.[String(order[0])]?.scene;
+    if (scene && sceneAssets[scene]) return "/assets/scene/" + scene + ".png";
+  }
+  return "/assets/chapter_icon/story_none.png";
+}
+
 function renderLibrary() {
   const grid = $("#chapters-grid");
   grid.innerHTML = "";
@@ -207,10 +221,7 @@ function renderLibrary() {
 
   // Render main story chapters (up to White Whale)
   for (const { cid, chapter } of allSections.filter(s => Number(s.cid) <= 51000012)) {
-    const iconName = chapter.chapter_icon || 
-                     (Object.keys(data.assets?.scene || {}).some(s => s.includes(chapter.scene)) ? chapter.scene : null);
-    const isChapterIcon = !!chapter.chapter_icon;
-    const iconUrl = iconName ? (isChapterIcon ? "/assets/chapter_icon/" : "/assets/scene/") + iconName + ".png" : null;
+    const iconUrl = chapterArtUrl(chapter);
 
     // Chapter title (translated) + subtitle (chapter.name is absent on book-3
     // chapters — omit the element entirely rather than printing "undefined")
@@ -247,10 +258,7 @@ function renderLibrary() {
     eventsGrid.id = "events-grid";
 
     for (const { cid, chapter } of eventsSections) {
-      const iconName = chapter.chapter_icon ||
-                       (Object.keys(data.assets?.scene || {}).some(s => s.includes(chapter.scene)) ? chapter.scene : null);
-      const isChapterIcon = !!chapter.chapter_icon;
-      const iconUrl = iconName ? (isChapterIcon ? "/assets/chapter_icon/" : "/assets/scene/") + iconName + ".png" : null;
+      const iconUrl = chapterArtUrl(chapter);
       const titleEn = getTranslatedChapter(chapter.chapter_text) || ("Chapter " + cid);
       const subtitle = chapter.name ? getTranslatedSection(chapter.name) : "";
 
@@ -393,6 +401,15 @@ function initChapterCarousel() {
       if (e.key === "ArrowLeft") { carouselStep(g, -1); e.preventDefault(); }
       else if (e.key === "ArrowRight") { carouselStep(g, 1); e.preventDefault(); }
       else if (e.key === "Enter") { openActiveCard(g); e.preventDefault(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        // up/down moves between the two carousels (the page scrolls vertically);
+        // left/right then act on whichever one landed on screen.
+        const dir = e.key === "ArrowDown" ? 1 : -1;
+        const h = window.innerHeight || document.documentElement.clientHeight || 800;
+        scrollBy({ top: dir * h * 0.6, behavior: "smooth" });
+        setTimeout(() => { const g2 = focusedCarousel(); if (g2) updateActiveCard(g2); }, 350);
+        e.preventDefault();
+      }
     });
     carouselNavBound = true;
   }

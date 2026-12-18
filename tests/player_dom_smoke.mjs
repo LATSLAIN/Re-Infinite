@@ -98,6 +98,13 @@ check("jp pack loads (titles in kana)", jpCards.length === 12 && jpCards.some(t 
 check("packs registered", ["zh", "en", "jp"].every(l => (langHook.packs || {})[l]), loadedPacks().join(","));
 await setLang("zh");
 
+// --- every card (main + events) must have artwork that resolves ---
+const artUrls = [...document.querySelector("#chapters-grid").children,
+                 ...document.querySelector("#events-section").children.flatMap(c => c.children || [])]
+  .map(c => (c._innerHTML || "").match(/url\(([^)]*)\)/)?.[1]);
+const artOk = artUrls.length === 17 && artUrls.every(u => u && u.startsWith("/assets/"));
+check("all 17 chapter cards have artwork", artOk, `${artUrls.filter(Boolean).length}/17`);
+
 console.log("\n=== RESULTS ===");
 console.log(`${errors.length === 0 ? "ALL PASSED" : "FAILURES: " + errors.length}`);
 process.exit(errors.length > 0 ? 1 : 0);
