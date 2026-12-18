@@ -450,6 +450,14 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
   letter-spacing: .1em;
 }
 
+/* the events strip gets the same gold arc title as the main story */
+.events-arc {
+  padding: 4px 24px 0;
+}
+.events-arc h2 {
+  font-size: clamp(1.05rem, 2.2vw, 1.45rem);
+}
+
 .events-grid {
   --card-w: clamp(140px, 12vw, 170px);
   padding: 12px calc(50% - var(--card-w) / 2) 20px;

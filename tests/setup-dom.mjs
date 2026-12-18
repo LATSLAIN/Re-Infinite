@@ -52,8 +52,12 @@ class El {
   appendChild(c) { this.children.push(c); return c; }
   append(...cs) { for (const c of cs) this.children.push(c); }
   insertAdjacentHTML(_p, h) { this._innerHTML += h; }
-  addEventListener() {}
-  removeEventListener() {}
+  addEventListener(type, fn) { ((this._listeners ||= {})[type] ||= []).push(fn); }
+  removeEventListener(type, fn) {
+    const a = this._listeners?.[type];
+    if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); }
+  }
+  _emit(type, ev = {}) { for (const fn of this._listeners?.[type] || []) fn({ type, target: this, ...ev }); }
   scrollTo() {}
   scrollBy() {}
   scrollIntoView(opts) { this._intoView.push(opts); }

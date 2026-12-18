@@ -97,6 +97,7 @@ check("jp pack loads (titles in kana)", jpCards.length === 12 && jpCards.some(t 
   JSON.stringify(jpCards.slice(0, 3)));
 check("packs registered", ["zh", "en", "jp"].every(l => (langHook.packs || {})[l]), loadedPacks().join(","));
 await setLang("zh");
+await tick();
 
 // --- every card (main + events) must have artwork that resolves ---
 const artUrls = [...document.querySelector("#chapters-grid").children,
@@ -104,6 +105,27 @@ const artUrls = [...document.querySelector("#chapters-grid").children,
   .map(c => (c._innerHTML || "").match(/url\(([^)]*)\)/)?.[1]);
 const artOk = artUrls.length === 17 && artUrls.every(u => u && u.startsWith("/assets/"));
 check("all 17 chapter cards have artwork", artOk, `${artUrls.filter(Boolean).length}/17`);
+
+// --- events strip has an arc title that follows the active / hovered card ---
+const evArc = document.querySelector("#events-arc-title");
+check("events arc title populated", (evArc?.textContent || "").length > 0, JSON.stringify(evArc?.textContent));
+const mainGrid = chaptersGrid;
+const firstMainCard = mainGrid.children[0];
+const firstMainTitle = firstMainCard?.dataset?.title || "";
+firstMainCard?._emit("mouseenter");
+const hoveredTitle = document.querySelector("#arc-title")?.textContent || "";
+check("hovering a chapter previews its title in the arc header",
+  hoveredTitle === firstMainTitle, JSON.stringify(hoveredTitle));
+firstMainCard?._emit("mouseleave");
+const restoredTitle = document.querySelector("#arc-title")?.textContent || "";
+check("mouseleave restores the active card title",
+  restoredTitle === (mainGrid._activeCard?.dataset?.title || ""), JSON.stringify(restoredTitle));
+const firstEvCard = document.querySelector("#events-grid").children[0];
+const firstEvTitle = firstEvCard?.dataset?.title || "";
+firstEvCard?._emit("mouseenter");
+check("hovering an event previews its title above the events strip",
+  (evArc?.textContent || "") === firstEvTitle, JSON.stringify(evArc?.textContent));
+firstEvCard?._emit("mouseleave");
 
 // --- up/down moves focus between the main carousel and the events strip ---
 const evGrid = document.querySelector("#events-grid");

@@ -169,7 +169,7 @@ async function boot() {
       }
     }
     const save = store.load();
-    if (save?.session && !linkSection) toast(`存檔已找到: ${save.session.id} (選單 LOAD 讀取)`);
+    if (save?.session && !linkSection) toast(ui("saveFound", save.session.id));
     window.__bootDone = true;
   } catch (err) {
     console.error("[boot] ERROR:", err);
@@ -251,7 +251,7 @@ function renderLibrary() {
   if (eventsSections.length > 0) {
     const eventsHeader = document.createElement("div");
     eventsHeader.className = "events-header";
-    eventsHeader.textContent = "Events";
+    eventsHeader.textContent = ui("events");
 
     const eventsGrid = document.createElement("div");
     eventsGrid.className = "events-grid";
@@ -275,7 +275,16 @@ function renderLibrary() {
       evtBtn.onclick = () => renderSections(cid);
       eventsGrid.appendChild(evtBtn);
     }
+    // arc-style title above the events strip (same gold + diamonds as the
+    // main story); #events-arc-title is kept in sync by updateActiveCard
+    const eventsArc = document.createElement("header");
+    eventsArc.className = "arc-header events-arc";
+    eventsArc.innerHTML = '<span class="arc-deco left">◆</span>' +
+      '<h2 id="events-arc-title">…</h2>' +
+      '<span class="arc-deco right">◆</span>';
+
     eventsWrap.appendChild(eventsHeader);
+    eventsWrap.appendChild(eventsArc);
     eventsWrap.appendChild(eventsGrid);
   }
 
@@ -325,11 +334,10 @@ function updateActiveCard(grid) {
   if (!best) return null;
   for (const c of cards) c.classList.toggle("active", c === best);
   grid._activeCard = best;
-  // Keep the arc header in sync when the main carousel's active card changes.
-  if (grid.id === "chapters-grid") {
-    const arc = $("#arc-title");
-    if (arc) arc.textContent = best.dataset.title || "";
-  }
+  // Keep the arc header in sync when the active card changes.
+  const arcSel = grid.id === "events-grid" ? "#events-arc-title" : "#arc-title";
+  const arc = $(arcSel);
+  if (arc) arc.textContent = best.dataset.title || "";
   return best;
 }
 
@@ -384,12 +392,35 @@ function bindGridScroll(grid) {
   }, { passive: true });
 }
 
+// Hovering a card previews its title in the arc header; leaving restores the
+// active card's title. Works for both the main carousel and the events strip.
+function previewArcTitle(grid, card) {
+  const sel = grid.id === "events-grid" ? "#events-arc-title" : "#arc-title";
+  const arc = $(sel);
+  if (!arc) return;
+  const active = grid._activeCard || grid.querySelector(".chapter-card.active");
+  arc.textContent = card ? (card.dataset.title || "") : (active?.dataset.title || "");
+}
+
+function bindCardHover(grid) {
+  if (!grid) return;
+  for (const card of grid.querySelectorAll(".chapter-card")) {
+    if (card._hoverBound) continue;
+    card._hoverBound = true;
+    card.addEventListener("mouseenter", () => previewArcTitle(grid, card));
+    card.addEventListener("mouseleave", () => previewArcTitle(grid, null));
+  }
+}
+
 function initChapterCarousel() {
   const grid = $("#chapters-grid");
   if (!grid) return;
+  const eventsGrid = $("#events-grid");
 
   bindGridScroll(grid);
-  bindGridScroll($("#events-grid"));
+  bindGridScroll(eventsGrid);
+  bindCardHover(grid);
+  bindCardHover(eventsGrid);
 
   // Bind nav buttons via the onclick property — immune to listener stacking
   // when renderLibrary runs more than once, and simpler to verify.
@@ -433,7 +464,8 @@ function initChapterCarousel() {
   // at scrollLeft 0, and lets the last card center as well.
   requestAnimationFrame(() => {
     grid.scrollLeft = 0;
-    updateActiveCard();
+    updateActiveCard(grid);
+    if (eventsGrid) updateActiveCard(eventsGrid);
   });
 } function renderSections(cid) {
   lastChapterId = cid;
@@ -457,7 +489,7 @@ function initChapterCarousel() {
     shown++;
   }
   if (!shown) {
-    list.innerHTML = '<li style="color:var(--dim)">此章節無劇情</li>';
+    list.innerHTML = `<li style="color:var(--dim)">${esc(ui("noStory"))}</li>`;
   }
   show("view-sections");
 }
@@ -466,7 +498,7 @@ const beatOf = (id) => data.beats[String(id)];
 function startSection(sid) {
   const sec = data.chapters.sections[sid];
   const chain = sec.chains.story;
-  if (!chain?.order?.length) { toast("此關卡為戰鬥關，無劇情"); return; }
+  if (!chain?.order?.length) { toast(ui("battleOnly")); return; }
   session = { kind: "section", id: sid };
   playChain(chain.order, chain.order[0]);
 }
@@ -660,7 +692,7 @@ function viewAdapter() {
         nplate.textContent = speaker;
         nplate.classList.remove("narration");
       } else {
-        nplate.textContent = currentLang === "zh" ? "旁白" : "Narration";
+        nplate.textContent = ui("narration");
         nplate.classList.add("narration");
       }
       // Translate lines up-front so the typewriter animates the target
@@ -746,7 +778,7 @@ function viewAdapter() {
       const box = $("#textbox");
       box.classList.remove("hidden");
       $("#next-mark").style.visibility = "visible";
-      const msg = getTranslatedLine(id, 0, `(無台詞 · beat ${id})`);
+      const msg = getTranslatedLine(id, 0, ui("noLine", id));
       $("#dialogue").innerHTML = `<span class="mono">${esc(msg)}</span>`;
     },
     onWait(seconds) {
@@ -770,7 +802,7 @@ function viewAdapter() {
       el.innerHTML = "";
       const lead = document.createElement("div");
       lead.className = "lead";
-      lead.textContent = currentLang === "zh" ? "做出選擇" : "Make a choice";
+      lead.textContent = ui("choiceLead");
       el.appendChild(lead);
       const choicePack = packs[currentLang] || packs.zh;
       const beatChoices = (beatId != null && choicePack?.choices?.[String(beatId)]) || null;
@@ -785,7 +817,7 @@ function viewAdapter() {
       });
       el.classList.remove("hidden");
     },
-    onChainEnd() { toast("本章節結束 — Esc 開啟選單"); },
+    onChainEnd() { toast(ui("chainEnd")); },
   };
 }
 function tag(sel, value) {
@@ -857,7 +889,7 @@ function openBacklog() {
     const div = document.createElement("div");
     div.className = "entry";
     const name = document.createElement("b");
-    name.textContent = getTranslatedName(e.name) ?? (currentLang === "zh" ? "旁白" : "Narration");
+    name.textContent = getTranslatedName(e.name) ?? ui("narration");
     div.appendChild(name);
     for (let li = 0; li < e.lines.length; li++) {
       const lineDiv = document.createElement("div");
@@ -903,16 +935,74 @@ function updateLangUI() {
     const el = $(id);
     if (el) el.value = currentLang;
   }
+  applyUiLang();
+}
+
+// ---------------------------------------------------------------- UI chrome i18n
+// Interface strings (not story content) in all three languages. Elements with
+// a data-i18n="key" attribute are filled by applyUiLang(); dynamic messages
+// call ui("key", ...args).
+const UI = {
+  back:        { zh: "← 章節", en: "← Chapters", jp: "← チャプター" },
+  narration:   { zh: "旁白", en: "Narration", jp: "ナレーション" },
+  choiceLead:  { zh: "做出選擇", en: "Make a choice", jp: "選択してください" },
+  noStory:     { zh: "此章節無劇情", en: "No story in this chapter", jp: "このチャプターにストーリーはありません" },
+  battleOnly:  { zh: "此關卡為戰鬥關，無劇情", en: "Battle-only stage — no story", jp: "バトル専用ステージ（ストーリーなし）" },
+  chainEnd:    { zh: "本章節結束 — Esc 開啟選單", en: "End of chapter — Esc opens the menu", jp: "チャプター終了 — Esc でメニュー" },
+  saveFound:   { zh: "存檔已找到: {0} (選單 LOAD 讀取)", en: "Save found: {0} (LOAD in the menu)", jp: "セーブが見つかりました: {0}（メニューの LOAD で読込）" },
+  noLine:      { zh: "(無台詞 · beat {0})", en: "(No dialogue · beat {0})", jp: "(台詞なし · beat {0})" },
+  events:      { zh: "活動", en: "Events", jp: "イベント" },
+  hide:        { zh: "隱藏", en: "HIDE", jp: "非表示" },
+  show:        { zh: "顯示", en: "SHOW", jp: "表示" },
+  auto:        { zh: "自動", en: "AUTO", jp: "オート" },
+  skip:        { zh: "略過", en: "SKIP", jp: "スキップ" },
+  log:         { zh: "記錄", en: "LOG", jp: "ログ" },
+  save:        { zh: "存檔", en: "SAVE", jp: "セーブ" },
+  load:        { zh: "讀取", en: "LOAD", jp: "ロード" },
+  backlog:     { zh: "回顧記錄", en: "Backlog", jp: "バックログ" },
+  menu:        { zh: "選單", en: "Menu", jp: "メニュー" },
+  language:    { zh: "語言", en: "Language", jp: "言語" },
+  speed:       { zh: "文字速度", en: "Typewriter speed", jp: "文字速度" },
+  instant:     { zh: "瞬間", en: "instant", jp: "即時" },
+  menuLoad:    { zh: "讀取存檔", en: "Load save", jp: "セーブを読み込む" },
+  menuSave:    { zh: "立即存檔", en: "Save now", jp: "今すぐ保存" },
+  menuLibrary: { zh: "返回章節一覽", en: "Back to library", jp: "ライブラリに戻る" },
+  hint:        { zh: "空白/Enter 前進 · Backspace 後退 · A 自動 · S 略過 · L 記錄 · F 全螢幕 · Esc 選單",
+                 en: "Space/Enter advance · Backspace back · A auto · S skip · L log · F fullscreen · Esc menu",
+                 jp: "Space/Enter 進む · Backspace 戻る · A オート · S スキップ · L ログ · F 全画面 · Esc メニュー" },
+  noSession:   { zh: "沒有進行中的章節", en: "No active session", jp: "進行中のセッションがありません" },
+  saved:       { zh: "已儲存", en: "Saved", jp: "保存しました" },
+  noSave:      { zh: "找不到存檔", en: "No save found", jp: "セーブが見つかりません" },
+  emptyChain:  { zh: "存檔指向空白章節", en: "Save points to an empty chain", jp: "セーブの先が空です" },
+  loaded:      { zh: "已讀取", en: "Loaded", jp: "読み込みました" },
+};
+
+function ui(key, ...args) {
+  const e = UI[key];
+  let s = (e && (e[currentLang] ?? e.en)) ?? key;
+  args.forEach((a, i) => { s = s.split(`{${i}}`).join(String(a)); });
+  return s;
+}
+
+function applyUiLang() {
+  const html = currentLang === "zh" ? "zh-Hant" : currentLang === "jp" ? "ja" : "en";
+  if (document.documentElement) document.documentElement.lang = html;
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    const k = el.dataset?.i18n;
+    if (k) el.textContent = ui(k);
+  }
+  const hideBtn = $("#btn-hide");
+  if (hideBtn) hideBtn.textContent = ui(uiHidden ? "show" : "hide");
 }
 function esc(s) { const A = String.fromCharCode(38); return String(s).replace(/&/g, A + "amp;").replace(/</g, A + "lt;").replace(/>/g, A + "gt;").replace(/"/g, A + "quot;"); }
 function saveGame() {
-  if (!player || !session) return toast("no active session");
+  if (!player || !session) return toast(ui("noSession"));
   store.save({ session, idx: player.idx, at: Date.now() });
-  toast("saved");
+  toast(ui("saved"));
 }
 function loadGame() {
   const save = store.load();
-  if (!save?.session) return toast("no save found");
+  if (!save?.session) return toast(ui("noSave"));
   const s = save.session;
   let chain = null;
   if (s.kind === "section") {
@@ -921,10 +1011,10 @@ function loadGame() {
     const e = (data.chapters.extra_stories[s.group] ?? []).find(x => x.id === s.id);
     chain = e?.beats;
   }
-  if (!chain?.length) return toast("save points to an empty chain");
+  if (!chain?.length) return toast(ui("emptyChain"));
   playChain(chain, chain[Math.min(save.idx ?? 0, chain.length - 1)]);
   $("#menu").classList.add("hidden");
-  toast("loaded");
+  toast(ui("loaded"));
 }
 // ---------------------------------------------------------------- wiring
 $("#btn-auto").onclick = () => { if (player) { player.auto = !player.auto; updateAutoSkipButtons(); } };
@@ -938,7 +1028,7 @@ function toggleHide() {
   $("#textbox").classList.toggle("force-hidden", uiHidden);
   $("#media-tags").style.opacity = uiHidden ? "0" : "";
   $("#btn-hide").classList.toggle("on", uiHidden);
-  $("#btn-hide").textContent = uiHidden ? "SHOW" : "HIDE";
+  $("#btn-hide").textContent = ui(uiHidden ? "show" : "hide");
 }
 $("#btn-hide").onclick = toggleHide;
 // tapping the stage while hidden re-shows the UI
