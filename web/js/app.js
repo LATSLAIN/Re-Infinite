@@ -288,6 +288,7 @@ function renderLibrary() {
 // "active" (scaled up, gilt frame, arc header shows its title). Clicking a
 // non-active card centers it; clicking the active card opens its sections.
 let carouselNavBound = false;
+let carouselFocus = null;   // 'main' | 'events' — which carousel keys act on
 
 function onChapterCardClick(btn, cid) {
   if (btn.classList.contains("active")) {
@@ -341,9 +342,13 @@ function carouselStep(grid, dir) {
   grid.scrollBy({ left: dir * step, behavior: "smooth" });
 }
 
-// Which carousel currently occupies the most viewport area — arrows and Enter
-// act on this one.
+// Which carousel the keyboard acts on: the explicitly focused one, else the
+// one occupying the most viewport area.
 function focusedCarousel() {
+  if (carouselFocus) {
+    const el = carouselFocus === "events" ? $("#events-grid") : $("#chapters-grid");
+    if (el) return el;
+  }
   const grids = [$("#chapters-grid"), $("#events-grid")].filter(Boolean);
   if (!grids.length) return null;
   const vh = window.innerHeight || document.documentElement.clientHeight;
@@ -355,6 +360,9 @@ function focusedCarousel() {
   }
   return best || grids[0];
 }
+
+const focusKeyOf = (el) => (el?.id === "events-grid" ? "events" : "main");
+const focusGrid = (key) => (key === "events" ? $("#events-grid") : $("#chapters-grid"));
 
 function openActiveCard(grid) {
   const card = grid?._activeCard || grid?.querySelector(".chapter-card.active");
@@ -402,12 +410,19 @@ function initChapterCarousel() {
       else if (e.key === "ArrowRight") { carouselStep(g, 1); e.preventDefault(); }
       else if (e.key === "Enter") { openActiveCard(g); e.preventDefault(); }
       else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        // up/down moves between the two carousels (the page scrolls vertically);
-        // left/right then act on whichever one landed on screen.
-        const dir = e.key === "ArrowDown" ? 1 : -1;
-        const h = window.innerHeight || document.documentElement.clientHeight || 800;
-        scrollBy({ top: dir * h * 0.6, behavior: "smooth" });
-        setTimeout(() => { const g2 = focusedCarousel(); if (g2) updateActiveCard(g2); }, 350);
+        // Up/down switches which carousel the keys act on. The page never
+        // scrolls itself (.view is the scroll container), so bring the TARGET
+        // into view rather than scrolling the window.
+        const want = e.key === "ArrowDown" ? "events" : "main";
+        const target = focusGrid(want);
+        if (target) {
+          const prev = carouselFocus;
+          carouselFocus = want;
+          if (prev !== want) {
+            target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+            setTimeout(() => updateActiveCard(target), 400);
+          }
+        }
         e.preventDefault();
       }
     });

@@ -105,6 +105,22 @@ const artUrls = [...document.querySelector("#chapters-grid").children,
 const artOk = artUrls.length === 17 && artUrls.every(u => u && u.startsWith("/assets/"));
 check("all 17 chapter cards have artwork", artOk, `${artUrls.filter(Boolean).length}/17`);
 
+// --- up/down moves focus between the main carousel and the events strip ---
+const evGrid = document.querySelector("#events-grid");
+const grid = chaptersGrid;
+const fireKey = (key) => globalThis.dispatchEvent?.({ type: "keydown", key, preventDefault() {} });
+const before = { main: grid._intoView?.length || 0, events: evGrid._intoView?.length || 0 };
+fireKey("ArrowDown");
+await new Promise(r => setTimeout(r, 10));
+const afterDown = { main: grid._intoView?.length || 0, events: evGrid._intoView?.length || 0 };
+check("ArrowDown scrolls the events strip into view",
+  afterDown.events > before.events, JSON.stringify(afterDown));
+fireKey("ArrowUp");
+await new Promise(r => setTimeout(r, 10));
+const afterUp = { main: grid._intoView?.length || 0, events: evGrid._intoView?.length || 0 };
+check("ArrowUp scrolls the main carousel back into view",
+  afterUp.main > afterDown.main, JSON.stringify(afterUp));
+
 console.log("\n=== RESULTS ===");
 console.log(`${errors.length === 0 ? "ALL PASSED" : "FAILURES: " + errors.length}`);
 process.exit(errors.length > 0 ? 1 : 0);

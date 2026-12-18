@@ -6,6 +6,9 @@ const fs = { readFileSync };
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 
 // ------------------------------------------------------------------ DOM shim
+const byIdMap = new Map();     // id -> real element (filled by the id setter)
+const listeners = {};          // type -> [fn] minimal event bus
+
 class El {
   constructor(tag = "div") {
     this.tagName = tag;
@@ -18,7 +21,8 @@ class El {
     this._text = "";
     this._innerHTML = "";
     this._src = "";
-    this.id = "";
+    this.__id = "";              // id setter keeps byIdMap in sync
+    this._intoView = [];
     this._className = "";
     // layout / scroll geometry (mimic a browser viewport)
     this.scrollLeft = 0;
@@ -52,6 +56,13 @@ class El {
   removeEventListener() {}
   scrollTo() {}
   scrollBy() {}
+  scrollIntoView(opts) { this._intoView.push(opts); }
+  getBoundingClientRect() {
+    return { top: 0, bottom: 100, left: 0, right: this.clientWidth || 1920,
+             width: this.clientWidth || 1920, height: 100 };
+  }
+  get id() { return this.__id; }
+  set id(v) { this.__id = String(v); if (this.__id) byIdMap.set(this.__id, this); }
   set onclick(fn) { this._onclick = fn; }
   get onclick() { return this._onclick; }
   querySelector(sel) {
@@ -88,8 +99,8 @@ globalThis.document = {
   body: new El("body"),
   documentElement: new El("html"),
   createElement: tag => new El(tag),
-  getElementById: byId,
-  querySelector: sel => sel.startsWith("#") ? byId(sel.slice(1)) : new El(),
+  getElementById: (id) => byIdMap.get(String(id)) || byId(id),
+  querySelector: sel => sel.startsWith("#") ? (byIdMap.get(sel.slice(1)) || byId(sel.slice(1))) : new El(),
   querySelectorAll: (sel) => {
     sel = String(sel).trim();
     // "#id .class" -> look inside a specific registered element
@@ -107,10 +118,21 @@ globalThis.document = {
     return [];
   },
   addEventListener() {},
+  dispatchEvent: (ev) => { for (const fn of listeners[ev.type] || []) fn(ev); return true; },
 };
 
+globalThis.addEventListener = (type, fn) => { (listeners[type] ||= []).push(fn); };
+globalThis.removeEventListener = (type, fn) => {
+  const a = listeners[type] || [];
+  const i = a.indexOf(fn);
+  if (i >= 0) a.splice(i, 1);
+};
+globalThis.dispatchEvent = (ev) => { for (const fn of listeners[ev.type] || []) fn(ev); return true; };
+
 globalThis.window = {
-  addEventListener() {},
+  addEventListener: globalThis.addEventListener,
+  removeEventListener: globalThis.removeEventListener,
+  dispatchEvent: globalThis.dispatchEvent,
   requestAnimationFrame: fn => setTimeout(fn, 0),
   location: { search: "" },
 };
