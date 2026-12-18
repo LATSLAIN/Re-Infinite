@@ -26,9 +26,31 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-REPO = Path(__file__).resolve().parent
-DATA = REPO / "data"
-ASSETS = REPO / "assets"
+# Frozen builds (PyInstaller --onefile) unpack the bundled web/ + data/ into
+# a temp dir exposed as sys._MEIPASS; the extracted media lives next to the
+# executable (or in a user data dir when that isn't writable).
+FROZEN = bool(getattr(sys, "frozen", False))
+RES = (Path(getattr(sys, "_MEIPASS", "")) if FROZEN else Path(__file__).resolve().parent)
+DATA = RES / "data"
+
+
+def _default_assets_dir() -> Path:
+    if not FROZEN:
+        return RES / "assets"
+    exe_dir = Path(sys.executable).resolve().parent
+    cand = exe_dir / "assets"
+    try:
+        cand.mkdir(parents=True, exist_ok=True)
+        probe = cand / ".write-test"
+        probe.write_text("ok")
+        probe.unlink()
+        return cand
+    except Exception:
+        base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / ".local" / "share"))
+        return base / "re-infinite" / "assets"
+
+
+ASSETS = _default_assets_dir()
 
 SPRITE_KINDS = {"scene", "portrait", "chapter_icon"}
 AUDIO_KINDS = {"voice", "bgm", "sound"}
@@ -273,7 +295,9 @@ def extract(sources: list[Source], force: bool = False) -> dict:
         seen_bundles += 1
         try:
             env = UnityPy.load(bundle.read())
-        except Exception:
+        except Exception as e:
+            if stats["errors"] < 3:
+                print(f"  ! could not load {bundle.name}: {type(e).__name__}: {e}", flush=True)
             stats["errors"] += 1
             continue
         stats["bundles"] += 1
@@ -283,7 +307,10 @@ def extract(sources: list[Source], force: bool = False) -> dict:
                 try:
                     d = obj.read()
                     nm = getattr(d, "m_Name", None)
-                except Exception:
+                except Exception as e:
+                    if stats["errors"] < 3:
+                        print(f"  ! sprite read failed: {type(e).__name__}: {e}", flush=True)
+                    stats["errors"] += 1
                     continue
                 if nm not in sprite_map:
                     continue
@@ -298,13 +325,18 @@ def extract(sources: list[Source], force: bool = False) -> dict:
                     stats["extracted"] += 1
                     del sprite_map[nm]
                     remaining[kind].discard(nm)
-                except Exception:
+                except Exception as e:
+                    if stats["errors"] < 3:
+                        print(f"  ! sprite extract failed ({nm}): {type(e).__name__}: {e}", flush=True)
                     stats["errors"] += 1
             elif t == "AudioClip":
                 try:
                     d = obj.read()
                     nm = getattr(d, "m_Name", None)
-                except Exception:
+                except Exception as e:
+                    if stats["errors"] < 3:
+                        print(f"  ! audio read failed: {type(e).__name__}: {e}", flush=True)
+                    stats["errors"] += 1
                     continue
                 if nm not in audio_map:
                     continue
@@ -320,7 +352,9 @@ def extract(sources: list[Source], force: bool = False) -> dict:
                     stats["extracted"] += 1
                     del audio_map[nm]
                     remaining[kind].discard(nm)
-                except Exception:
+                except Exception as e:
+                    if stats["errors"] < 3:
+                        print(f"  ! audio extract failed ({nm}): {type(e).__name__}: {e}", flush=True)
                     stats["errors"] += 1
         if seen_bundles % 25 == 0 or seen_bundles == len(all_bundles):
             done = sum(len(v) for v in remaining.values())
@@ -328,7 +362,8 @@ def extract(sources: list[Source], force: bool = False) -> dict:
                   f"extracted {stats['extracted']}, {done} still missing", flush=True)
 
     save_missing_cache(remaining)
-    print("\nExtraction summary:")
+    print(f"\nExtraction summary: loaded {stats['bundles']} bundles, "
+          f"extracted {stats['extracted']}, errors {stats['errors']}")
     for kind in KINDS:
         miss = remaining[kind]
         print(f"  {kind:12} {len(miss):4} still missing" +
@@ -366,18 +401,22 @@ class ViewerHandler(BaseHTTPRequestHandler):
 
     def _resolve(self, url_path: str) -> Path | None:
         path = unquote(urlsplit(url_path).path)
-        if path == "/":
-            rel = "web/index.html"
+        if path.startswith("/assets/"):
+            # extracted media lives in the writable assets dir (not in the bundle)
+            base, rel = ASSETS, path[len("/assets/"):]
+        elif path == "/":
+            base, rel = RES, "web/index.html"
         elif path.startswith("/data/"):
-            rel = path.lstrip("/")
-        elif path.startswith("/assets/"):
-            rel = path.lstrip("/")
+            base, rel = RES, path.lstrip("/")
         elif path.startswith("/web/"):
-            rel = path.lstrip("/")
+            base, rel = RES, path.lstrip("/")
         else:
-            rel = "web" + path
-        f = (REPO / rel).resolve()
-        if not str(f).startswith(str(REPO.resolve())):
+            base, rel = RES, "web" + path
+        try:
+            f = (base / rel).resolve()
+            if not str(f).startswith(str(base.resolve())):
+                return None
+        except Exception:
             return None
         return f
 

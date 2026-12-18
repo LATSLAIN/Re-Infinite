@@ -277,3 +277,22 @@ export gaps.
 - test/player_dom_smoke.mjs extended to 44 checks (settings persistence,
   gallery/lightbox/music, autosave + continue + resume, backlog search,
   help overlay, swipe/tap gestures).
+
+
+## Standalone executables (PyInstaller)
+
+- `tools/build_binary.py`: PyInstaller --onefile build of play.py; bundles
+  `web/` + `data/` as data files and collects UnityPy + binary deps
+  (fmod_toolkit, texture2ddecoder, etcpak, astc_encoder, tpk_ar, lz4) plus
+  `archspec` (JSON data files etcpak/astc_encoder load at runtime).
+- play.py frozen support: resource root = sys._MEIPASS; extracted media goes
+  next to the executable (`assets/`) or a user data dir if not writable;
+  `/assets/*` served from the writable media dir, `/data` + `/web` from the
+  bundle.
+- release.yml workflow: matrix build on ubuntu/windows/macos (Python 3.12),
+  smoke-tests each binary with --help, uploads artifacts; release job attaches
+  `re-infinite-linux-x64`, `re-infinite-windows-x64.exe`,
+  `re-infinite-macos-arm64` and the source zip to the GitHub release.
+- Verified locally on Linux: 33 MB binary; frozen extraction produces the
+  same 466/943/1339 progression as the Python script; bundled web/data +
+  extracted media served over HTTP (all 200).

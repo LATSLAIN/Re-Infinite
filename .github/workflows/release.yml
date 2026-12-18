@@ -4,17 +4,74 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  build:
+    name: Build ${{ matrix.asset }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: re-infinite-linux-x64
+          - os: windows-latest
+            asset: re-infinite-windows-x64.exe
+          - os: macos-latest
+            asset: re-infinite-macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build standalone executable
+        run: python tools/build_binary.py
+
+      - name: Rename artifact
+        shell: bash
+        run: |
+          set -e
+          SRC="dist/re-infinite"
+          if [ -f "${SRC}.exe" ]; then SRC="${SRC}.exe"; fi
+          mv "$SRC" "dist/${{ matrix.asset }}"
+          ls -lh "dist/${{ matrix.asset }}"
+
+      - name: Smoke test executable
+        shell: bash
+        run: |
+          set -e
+          "./dist/${{ matrix.asset }}" --help > /dev/null
+          echo "smoke ok"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
   release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
 
       - name: Build distribution archive
         run: |
@@ -26,8 +83,8 @@ jobs:
           cp -r web data "$STAGE/"
           cp play.py play.sh play.bat requirements.txt README.md LICENSE NOTICE "$STAGE/"
           chmod +x "$STAGE/play.sh"
-          zip -qr "${STAGE}.zip" "$STAGE"
-          ls -lh "${STAGE}.zip"
+          zip -qr "dist/${STAGE}.zip" "$STAGE"
+          ls -lh dist/
 
       - name: Create GitHub release
         env:
@@ -46,13 +103,19 @@ jobs:
           **No game assets are included.** The launcher extracts the media from the
           copy of the game on your own device.
 
-          ### Quick start
+          ### Download & run
 
-          1. Download `re-infinite-<tag>.zip` below and extract it (or clone the repo).
-          2. `python -m pip install -r requirements.txt` (Python 3.10+)
-          3. `python3 play.py /path/to/game.apk` — or `play.bat` on Windows, `./play.sh` on macOS/Linux.
-             Accepted inputs: `.apk`, `.xapk`, `.obb`, or an extracted folder of bundles.
-          4. Your browser opens at `http://127.0.0.1:4173/`.
+          | Platform | File | Notes |
+          |---|---|---|
+          | Windows x64 | `re-infinite-windows-x64.exe` | double-click, or run from a terminal |
+          | Linux x64 | `re-infinite-linux-x64` | `chmod +x re-infinite-linux-x64` then run |
+          | macOS (Apple Silicon) | `re-infinite-macos-arm64` | `chmod +x`; on first launch right-click → Open (unsigned) |
+          | Any (Python 3.10+) | `re-infinite-<tag>.zip` | extract, `pip install -r requirements.txt`, `python3 play.py game.apk` |
+
+          The standalone executables are self-contained: Python and the extractor are
+          bundled. They read your `.apk` / `.xapk` / `.obb` / extracted game folder,
+          extract the story media next to the executable (into `assets/`), serve the
+          viewer at `http://127.0.0.1:4173/` and open your browser.
 
           ### Highlights
 
@@ -63,11 +126,11 @@ jobs:
           - Settings: BGM / voice / SFX volume, text size
           - CG gallery (42 CGs) + BGM music player (47 tracks)
           - Touch gestures and responsive mobile layout
-          - Cross-platform `play.py` launcher: APK / XAPK / OBB / folder
+          - Cross-platform launcher: APK / XAPK / OBB / folder
 
           See the README for full details and controls.
           BODY
-          gh release create "$TAG" "re-infinite-${TAG}.zip" \
+          gh release create "$TAG" dist/* \
             --title "Re:Zero INFINITY Story Viewer ${TAG}" \
             --notes-file release-body.md \
             --verify-tag

@@ -37,6 +37,24 @@ The viewer's UI and story text (`data/*.json`) ship in the repo; the media
 (backgrounds, portraits, voice, BGM, SFX, chapter art) comes from your own
 game file via the launcher.
 
+### Standalone executables (no Python needed)
+
+Self-contained single-file builds are attached to the
+[latest release](https://github.com/LATSLAIN/Re-Infinite/releases/latest):
+
+| Platform | File |
+|---|---|
+| Windows x64 | `re-infinite-windows-x64.exe` |
+| Linux x64 | `re-infinite-linux-x64` (run `chmod +x` first) |
+| macOS (Apple Silicon) | `re-infinite-macos-arm64` (run `chmod +x`; first launch: right-click → Open) |
+
+Run the executable with your game file as the argument, or drag the game file
+onto it. It extracts the story media into an `assets/` folder next to the
+executable and opens the viewer — Python, UnityPy and the viewer are all bundled.
+
+Build locally with `pip install pyinstaller && python tools/build_binary.py`
+(output in `dist/`).
+
 ## Features
 
 - **Story playback** — dialogue, portraits, backgrounds, voice, BGM, SFX, scene

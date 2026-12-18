@@ -122,10 +122,9 @@ class TestSite(unittest.TestCase):
             orig = play.ASSETS
             try:
                 play.ASSETS = Path(d)
-                # assets are resolved from the repo's assets/ dir, not play.ASSETS,
-                # so test the mapping function directly
+                # /assets/ serves from the writable assets dir (play.ASSETS)
                 f = play.ViewerHandler._resolve(None, "/assets/scene/foo%20bar.png")
-                self.assertEqual(f, (REPO / "assets/scene/foo bar.png").resolve())
+                self.assertEqual(f, (Path(d) / "scene/foo bar.png").resolve())
             finally:
                 play.ASSETS = orig
 

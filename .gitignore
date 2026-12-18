@@ -4,3 +4,7 @@ assets/
 web/dist/
 __pycache__/
 *.pyc
+
+# PyInstaller build output
+build/
+dist/
