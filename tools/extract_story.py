@@ -388,6 +388,19 @@ def load_beats(cfg_dir: Path):
     return beats, source, dups, per_file, quirks
 
 
+def strip_text(beat):
+    """Remove language text from a beat so data/i18n/<lang>.json owns it.
+
+      content  list  -> []      (still a table => text beat; packs supply lines)
+      content  number-> number  (untouched: it is a timed-wait beat)
+      name     str   -> kept    (the speaker key the packs map from)
+    """
+    b = dict(beat)
+    if isinstance(b.get("content"), list):
+        b["content"] = []
+    return b
+
+
 def beat_stats(beats):
     stats = {
         "total": len(beats),
@@ -917,7 +930,7 @@ def extract(cfg_dir: Path, out_dir: Path, asset_roots):
 
     # --- write outputs ----------------------------------------------------
     out_dir.mkdir(parents=True, exist_ok=True)
-    beats_out = {str(bid): beats[bid] for bid in sorted(beats)}
+    beats_out = {str(bid): strip_text(beats[bid]) for bid in sorted(beats)}
     write_json(out_dir / "beats.json", beats_out)
     write_json(out_dir / "chapters.json", structure)
     write_json(out_dir / "assets.json", {

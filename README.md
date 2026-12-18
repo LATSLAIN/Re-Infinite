@@ -10,13 +10,40 @@ redistribution.
 
 ```
 tools/extract_story.py   Phase 1: Lua config -> data/*.json + coverage.md
+tools/extract_i18n.py    i18n packs: data/i18n/{zh,jp,en}.json
 tests/test_extract.py    acceptance tests (pytest or plain python3)
 data/                    generated artifacts (beats/chapters large -> gitignored)
 assets/                  Phase 2 exports (gitignored)
-web/ serve.mjs play.*    Phase 3 player (not built yet)
+web/ serve.mjs play.*    Phase 3 player
 NOTES.md                 client-derived semantics + data quirks (with evidence)
 PROGRESS.md              milestone log with acceptance numbers
 ```
+
+## Languages
+
+One pack per language in `data/i18n/`, all with the same shape:
+
+```json
+{ "lines": {"<beat_id>": "text"},
+  "names": {"<zh_key>": "display name"},
+  "choices": {"<beat_id>": ["opt0", "opt1"]},
+  "chapters": {"<zh_title>": "title"},
+  "sections": {"<zh_name>": "name"} }
+```
+
+| pack | source | coverage |
+|------|--------|----------|
+| `zh.json` | TW client Lua (`data_story*.lua`, `data_chapter/section.lua`) | 100% — 22,970 lines, 343 names |
+| `jp.json` | JP client `jp_tree` (`DataStory<id>Content` keys) | 96.3% lines, 91 names, 14/27 chapters |
+| `en.json` | translated story scripts + `data_role.name_en` | 96.6% lines, 259 names, 8 choice sets |
+
+`beats.json` holds structure only (scene/effects/choices/next); all text comes
+from the packs, so `zh` is both the fallback language and the key space for
+speaker names. Missing entries fall back `current → zh → en → jp`, so a JP beat
+added after the JP 1.1.2 build (or an untranslated EN line) still renders.
+
+Regenerate with `python3 tools/extract_i18n.py` (`--report` for coverage only).
+Switch language with the selector in the topbar or the menu (Esc).
 
 ## Quick start
 

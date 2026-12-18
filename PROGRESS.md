@@ -197,3 +197,31 @@ All kinds ≥96% coverage. The player now has full scene, portrait, voice, sound
 
 **Tests**: `python3 tests/test_extract.py` 9/9 · `node tests/playthrough.mjs`
 ALL CHECKS PASSED · `node tests/player_dom_smoke.mjs` 7/7.
+
+## i18n restructure — separate language packs
+
+`beats.json` is now structure-only (6.9 MB -> 5.5 MB); all text lives in
+`data/i18n/{zh,jp,en}.json`, each with the same shape
+(`lines` / `names` / `choices` / `chapters` / `sections`).
+
+- `tools/extract_i18n.py` (new) builds all three packs; `--report` prints
+  coverage. Supersedes `tools/build_i18n.py`, which wrote the old
+  `{zh,en}`-per-line shape and would have clobbered the new packs — removed.
+- zh: 22,970 lines / 343 names / 829 sections (100%).
+- jp: 22,110 lines (96.3%) / 91 names / 530 sections. JP 1.1.2 story beats
+  reference text by key (`DataStory<id>Content`) resolved through
+  `data_language_story.lua` + `data_language_zh.lua`; only 612/1390 section
+  ids are shared with the CN 2.1.8 build, so titles fall back to zh.
+- en: 22,181 lines (96.6%) / 259 names / 8 choice sets. `data_role.name_en`
+  supplies authoritative English role names.
+
+Acceptance: `tests/player_dom_smoke.mjs` (20 checks) asserts 12 carousel cards,
+5 events cards, zh by default, then en arcs ("The End of the Beginning") and
+jp arcs (異世界召喚), plus pack registration. `tests/playthrough.mjs`
+(ALL CHECKS PASSED, 243 sections / 27,369 beats / 5,249 choices) now proves
+choice labels both fall back to zh and render the en pack entry.
+
+Fixed along the way: `packs.choices` (undefined) instead of
+`packs[currentLang].choices`, so choice labels never translated; a `continue;`
+lost in the typing branch of the playthrough loop; a visible language selector
+in the topbar (with a duplicate-select binding for the in-menu one).

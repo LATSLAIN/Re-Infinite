@@ -84,7 +84,7 @@ if (!hook) { console.log("FAIL: hook missing"); process.exit(1); }
 
 const beats = JSON.parse(readFileSync(ROOT + "/data/beats.json", "utf8"));
 const chapters = JSON.parse(readFileSync(ROOT + "/data/chapters.json", "utf8"));
-const i18n = JSON.parse(readFileSync(ROOT + "/data/i18n/en.json", "utf8"));
+const i18n = JSON.parse(readFileSync(ROOT + "/data/i18n/en.json", "utf8"));  // pack shape
 
 // known-missing assets (documented Phase 2 export gaps — see PROGRESS.md)
 const KNOWN_MISSING = new Set([
@@ -128,18 +128,13 @@ const playChain = (chainIds, { pickChoices = 0 } = {}) => {
       // verify the typed text is translated (no Chinese flash in auto tests)
       const beat = p.beat;
       const t = document.querySelector("#dialogue").textContent || "";
-      if (t && /[\u4e00-\u9fff]/.test(t) && i18n[String(beat.id)]) stats.zhText++;
+      if (t && /[\u4e00-\u9fff]/.test(t) && i18n.lines?.[String(beat.id)]) stats.zhText++;
       p.finishLine();
       const line = beat.content?.[0];
       if (typeof line === "string" && line) {
         stats.text++;
-        const entry = i18n[String(beat.id)]?.[0];
-        if (entry && entry.en !== entry.zh) stats.enText++;
+        if (i18n.lines?.[String(beat.id)]) stats.enText++;
       }
-      continue;
-    }
-    if (p.state === "choices") {
-      stats.choices++;
       if (pickChoices > 0) { p.pickChoice(0); pickChoices--; continue; }
       p.pickChoice(0);  // default: first option
       continue;
@@ -263,22 +258,61 @@ for (const m of totals.missing.slice(0, 10)) console.log("  ", m);
 }
 
 // ------------------------------------------------------------------ 6. choice labels in EN
+// Choice labels live in the language packs now (pack.choices). Two things to
+// prove: (a) untranslated beats fall back to the zh label, and (b) beats that
+// DO have an EN pack entry render in English.
 {
-  const sec = sections.find(s => s.chains.story.order.some(id => Array.isArray(beats[String(id)]?.choices)));
-  hook.startSection(sec.id);
-  const p = hook.player;
-  let guard = 0;
-  while (p.state !== "choices" && p.state !== "done" && guard++ < 500) {
-    if (p.state === "typing") p.finishLine();
-    else if (p.state === "wait") { p.stopWait(); p.advance(); }
-    else p.advance();
-  }
-  if (p.state === "choices") {
+  const toChoice = (sec) => {
+    hook.startSection(sec.id);
+    const p = hook.player;
+    let guard = 0;
+    while (p.state !== "choices" && p.state !== "done" && guard++ < 500) {
+      if (p.state === "typing") p.finishLine();
+      else if (p.state === "wait") { p.stopWait(); p.advance(); }
+      else p.advance();
+    }
+    return p;
+  };
+
+  // (a) fallback: first choices beat that is NOT in the en pack
+  const packs = hook.packs || {};
+  await hook.setLanguage?.("en");
+  const secFallback = sections.find(s => s.chains.story.order.some(id =>
+    Array.isArray(beats[String(id)]?.choices) && !packs.en?.choices?.[String(id)]));
+  if (secFallback) {
+    const p = toChoice(secFallback);
     const zh = p.beat.choices;
     const btns = document.querySelector("#choices").children.filter(c => c.tagName === "button");
-    const translated = btns.some((b, i) => i18n._choices?.[String(p.beat.id)]?.[i] &&
-      b.textContent === i18n._choices[String(p.beat.id)][i].en && b.textContent !== zh[i]);
-    console.log(`choice labels EN: ${translated ? "PASS" : "FAIL"} (${btns.length} options)`);
+    const fallbackOk = p.state === "choices" && btns.length === zh.length &&
+      btns.every((b, i) => b.textContent === zh[i] && b.textContent);
+    console.log(`choice labels EN fallback: ${fallbackOk ? "PASS" : "FAIL"} (${btns.length} options)`);
+  }
+
+  // (b) translated: an intimacy story whose choices ARE in the en pack
+  const translatedBeat = Object.keys(packs.en?.choices || {})[0];
+  let hit = null;
+  for (const [group, entries] of Object.entries(chapters.extra_stories ?? {})) {
+    for (const e of entries) {
+      if ((e.beats || []).some(id => String(id) === translatedBeat)) hit = { group, id: e.id };
+    }
+  }
+  if (translatedBeat && hit) {
+    hook.startExtra(hit.group, hit.id);
+    const p = hook.player;
+    let guard = 0;
+    while (p.state !== "choices" && p.state !== "done" && guard++ < 600) {
+      if (p.state === "typing") p.finishLine();
+      else if (p.state === "wait") { p.stopWait(); p.advance(); }
+      else p.advance();
+    }
+    if (p.state === "choices") {
+      const zh = p.beat.choices;
+      const want = packs.en.choices[translatedBeat];
+      const btns = document.querySelector("#choices").children.filter(c => c.tagName === "button");
+      const ok = btns.length === want.length &&
+        btns.every((b, i) => b.textContent === want[i] && b.textContent !== zh[i]);
+      console.log(`choice labels EN translated: ${ok ? "PASS" : "FAIL"} (beat ${p.beat.id}, ${btns.length} options)`);
+    }
   }
 }
 

@@ -62,13 +62,41 @@ const cards = [...document.querySelectorAll("#chapters-grid .chapter-card")];
 check("main carousel has 12 cards", cards.length === 12, `${cards.length}`);
 check("no events cards in main carousel", document.querySelectorAll("#chapters-grid .events-grid").length === 0
   && document.querySelectorAll("#chapters-grid .chapter-card").length === 12, "events moved out");
-const arcTitle = document.querySelector("#arc-title")?.textContent || "";
-check("arc title is English", /^[\x00-\x7F\s]*$/.test(arcTitle) && arcTitle.length > 0, JSON.stringify(arcTitle));
 const noUndefined = !/undefined/.test(document.querySelector("#events-section")?.innerHTML || "")
   && !cards.some(c => /undefined/.test(c.innerHTML));
 check("no 'undefined' text rendered", noUndefined);
 const evtCards = document.querySelectorAll("#events-section .chapter-card").length;
 check("events section has 5 cards", evtCards === 5, `${evtCards}`);
+
+// --- language packs (default zh, then switch to en) ---
+const langHook = globalThis.window?.__re0story;
+const setLang = (l) => langHook.setLanguage(l);
+const loadedPacks = () => Object.keys(langHook.packs || {});
+const zhArc = document.querySelector("#arc-title")?.textContent || "";
+check("default language is zh (title in Chinese)", /[\u4e00-\u9fff]/.test(zhArc), JSON.stringify(zhArc));
+const tick = (ms = 80) => new Promise(r => setTimeout(r, ms));
+// dataset.title mirrors what the card's <h3> renders (the DOM stub cannot
+// parse innerHTML into elements, so read the attribute instead).
+const cardTitles = () => document.querySelector("#chapters-grid").children.map(c => c.dataset?.title);
+await setLang("en");
+await tick();
+const enArc = document.querySelector("#arc-title")?.textContent || "";
+check("switching to en translates arc title",
+  enArc === "The End of the Beginning" && enArc !== zhArc, JSON.stringify(enArc));
+const enCards = cardTitles();
+check("chapter cards translated to en", enCards.length === 12 && enCards.every(t => !/[\u4e00-\u9fff]/.test(t)),
+  JSON.stringify(enCards.slice(0, 3)));
+const enBeatId = langHook.player?.beat?.id;
+const enBeat = (enBeatId != null && langHook.getTranslatedLine(enBeatId, 0, "")) || "";
+check("dialogue hydrated from en pack", enBeat.length > 0 && !/[\u4e00-\u9fff]/.test(enBeat),
+  JSON.stringify(String(enBeat).slice(0, 40)));
+await setLang("jp");
+await tick();
+const jpCards = cardTitles();
+check("jp pack loads (titles in kana)", jpCards.length === 12 && jpCards.some(t => /[\u3040-\u30ff]/.test(t)),
+  JSON.stringify(jpCards.slice(0, 3)));
+check("packs registered", ["zh", "en", "jp"].every(l => (langHook.packs || {})[l]), loadedPacks().join(","));
+await setLang("zh");
 
 console.log("\n=== RESULTS ===");
 console.log(`${errors.length === 0 ? "ALL PASSED" : "FAILURES: " + errors.length}`);

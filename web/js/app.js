@@ -15,29 +15,90 @@ const store = {
   },
 };
 let data = null;
-let i18n = null;
-let i18nSections = null;   // zh section name -> en
-let i18nChapters = null;   // zh chapter/arc title -> en
 let player = null;
 let session = null;   // {kind:'section'|'extra', group?, id}
-let currentLang = localStorage.getItem("re0-story/lang") || "en";  // "zh" | "en" | "jp"
+let lastChapterId = null;   // chapter whose section list is currently shown
+let currentLang = localStorage.getItem("re0-story/lang") || "zh";  // "zh" | "en" | "jp"
+// ---------------------------------------------------------------- i18n packs
+// One pack per language (tools/extract_i18n.py):
+//   { lines: {beatId: text}, names: {key: name}, chapters: {...}, sections: {...} }
+// zh is the source of truth and always loaded; jp/en load on demand.
+const PACK_URL = { zh: "/data/i18n/zh.json", jp: "/data/i18n/jp.json", en: "/data/i18n/en.json" };
+// Missing entries fall back down this chain, so a JP beat added after the JP
+// build (or an untranslated EN line) still renders — just not in that language.
+const LANG_FALLBACK = ["zh", "en", "jp"];
+const packs = {};               // lang -> pack object
+
+async function loadPack(lang) {
+  if (!PACK_URL[lang] || packs[lang]) return packs[lang] || null;
+  try {
+    packs[lang] = await store.json(PACK_URL[lang]);
+  } catch (e) {
+    console.warn(`[i18n] pack "${lang}" unavailable: ${e.message}`);
+    packs[lang] = { lines: {}, names: {}, chapters: {}, sections: {} };
+  }
+  return packs[lang];
+}
+
+// Put the active language's text into beats.content. Structure (arrays vs
+// numeric wait beats) is preserved; only the line text comes from packs.
+function hydrateBeats(lang) {
+  const pack = packs[lang];
+  if (!pack || !data?.beats) return;
+  const chain = LANG_FALLBACK.map(l => (l === lang ? pack : packs[l])).filter(Boolean);
+  for (const b of Object.values(data.beats)) {
+    if (!Array.isArray(b.content)) continue;                 // numeric wait beat
+    const lines = b.__zhContent ?? b.content;                // pre-hydration copy
+    b.__zhContent ??= lines;
+    let text = null;
+    for (const p of chain) {
+      const t = p.lines?.[b.id];
+      if (t) { text = t; break; }
+    }
+    b.content = text != null ? [text] : [b.__zhContent?.[0] ?? ""];
+  }
+}
+
+// Resolve any i18n value through the fallback chain.
+function resolveI18n(field, key) {
+  if (key == null || key === "") return key;
+  const lang = currentLang;
+  for (const l of [lang, ...LANG_FALLBACK]) {
+    const p = packs[l];
+    if (!p) continue;
+    const v = p[field]?.[key];
+    if (v) return v;
+  }
+  return key;                                                // itself as last resort
+}
+
+function getTranslatedLine(beatId, _lineIdx, originalText) {
+  const pack = packs[currentLang] || packs.zh;
+  const id = String(beatId);
+  const chain = [pack, ...LANG_FALLBACK.map(l => packs[l])].filter(Boolean);
+  for (const p of chain) {
+    const t = p.lines?.[id];
+    if (t) return t;
+  }
+  return originalText;
+}
+// Translate a speaker display name ("" / 0 / null = narration)
 // ---------------------------------------------------------------- data boot
 async function boot() {
   try {
     console.log("[boot] loading data...");
-    const [beats, chapters, assets, i18nData, sectionsData, chapterTitles] = await Promise.all([
+    const [beats, chapters, assets] = await Promise.all([
       store.json("/data/beats.json"),
       store.json("/data/chapters.json"),
       store.json("/data/assets.json"),
-      store.json("/data/i18n/en.json").catch(() => ({})),
-      store.json("/data/i18n/sections.json").catch(() => ({})),
-      store.json("/data/i18n/chapters.json").catch(() => ({})),
     ]);
     console.log("[boot] data loaded:", { beats: Object.keys(beats).length, chapters: Object.keys(chapters.chapters || {}).length });
     data = { beats, chapters, assets };
-    i18n = i18nData;
-    i18nSections = sectionsData;
-    i18nChapters = chapterTitles;
+    console.log("[boot] loading language packs...");
+    await loadPack("zh");                                  // source of truth
+    if (currentLang !== "zh") await loadPack(currentLang);
+    hydrateBeats(currentLang);
+    console.log("[boot] packs ready:", Object.keys(packs).join(","));
     console.log("[boot] calling renderLibrary...");
     renderLibrary();
     console.log("[boot] renderLibrary done");
@@ -343,6 +404,7 @@ function initChapterCarousel() {
     updateActiveCard();
   });
 } function renderSections(cid) {
+  lastChapterId = cid;
   const ch = data.chapters.chapters[String(cid)];
   $("#sections-title").textContent = getTranslatedChapter(ch.chapter_text) || getTranslatedSection(ch.chapter_text) || `Chapter ${cid}`;
   const list = $("#section-list");
@@ -678,10 +740,12 @@ function viewAdapter() {
       lead.className = "lead";
       lead.textContent = currentLang === "zh" ? "做出選擇" : "Make a choice";
       el.appendChild(lead);
-      const beatChoices = beatId != null && i18n?._choices?.[String(beatId)];
+      const choicePack = packs[currentLang] || packs.zh;
+      const beatChoices = (beatId != null && choicePack?.choices?.[String(beatId)]) || null;
+      const zhChoices = (beatId != null && packs.zh?.choices?.[String(beatId)]) || null;
       options.forEach((opt, i) => {
-        const label = (currentLang !== "zh" && beatChoices?.[i])
-          ? (beatChoices[i][currentLang] || opt) : opt;
+        const label = (beatChoices?.[i] && beatChoices[i] !== zhChoices?.[i])
+          ? beatChoices[i] : opt;
         const b = document.createElement("button");
         b.textContent = label;
         b.onclick = () => { el.classList.add("hidden"); pick(i); };
@@ -712,34 +776,22 @@ function renderRich(text) {
   }
   return span;
 }
-// Get translated line for current beat and line index
-function getTranslatedLine(beatId, lineIdx, originalText) {
-  if (!i18n || currentLang === "zh") return originalText;
-  const beatI18n = i18n[String(beatId)];
-  if (!beatI18n || !beatI18n[lineIdx]) return originalText;
-  const entry = beatI18n[lineIdx];
-  const t = entry[currentLang];
-  return (t && t !== entry.zh) ? t : originalText;
-}
 // Translate a speaker display name ("" / 0 / null = narration)
 function getTranslatedName(name) {
   if (name === null || name === undefined || name === 0 || name === "") return null;
-  if (currentLang === "zh" || !i18n || !i18n._names) return name;
-  return i18n._names[name] ?? name;
+  return resolveI18n("names", name);
 }
 // Translate a section/chapter display name
 function getTranslatedSection(name) {
   if (!name) return name;
-  if (currentLang === "zh" || !i18nSections) return name;
-  return i18nSections[name] ?? name;
+  return resolveI18n("sections", name) ?? name;
 }
 
-// Chapter/arc titles (chapter_text) come from data/i18n/chapters.json.
+// Chapter/arc titles (chapter_text) resolve through the packs too.
 // Returns "" when there is no usable title so callers can omit the element.
 function getTranslatedChapter(text) {
   if (text == null) return "";
-  if (currentLang === "zh" || !i18nChapters) return String(text);
-  return i18nChapters[text] ?? text;
+  return resolveI18n("chapters", text) ?? String(text);
 }
 // Modified renderRich with translation support
 function renderRichTranslated(beatId, lineIdx, text) {
@@ -791,14 +843,19 @@ function toast(msg) {
   clearTimeout(t._timer);
   t._timer = setTimeout(() => t.classList.add("hidden"), 2600);
 }
-function setLanguage(lang) {
+async function setLanguage(lang) {
+  if (lang !== "zh" && !PACK_URL[lang]) return;
   currentLang = lang;
   localStorage.setItem("re0-story/lang", lang);
+  await loadPack(lang);
+  hydrateBeats(lang);
   updateLangUI();
-  // Re-render current line if in player
-  if (player && !$("#view-player").classList.contains("hidden")) {
+  // Every on-screen label is pack-driven, so re-render what is showing.
+  renderLibrary();
+  if (lastChapterId != null) renderSections(lastChapterId);
+  if (!$("#view-player").classList.contains("hidden") && player) {
     const b = player.beat;
-    if (b && b.lines && b.lines.length) {
+    if (b?.lines?.length) {
       const box = $("#dialogue");
       box.innerHTML = "";
       box.appendChild(renderRichTranslated(b.id, b.lines.length - 1, b.lines[b.lines.length - 1]));
@@ -809,8 +866,11 @@ function updateLangUI() {
   const labels = { zh: "中文", en: "English", jp: "日本語" };
   const langCurrent = $("#lang-current");
   if (langCurrent) langCurrent.textContent = labels[currentLang] || currentLang;
-  const langSelect = $("#lang-select");
-  if (langSelect) langSelect.value = currentLang;
+  // both the topbar selector and the in-menu one follow the active language
+  for (const id of ["#lang-select", "#lang-select-menu"]) {
+    const el = $(id);
+    if (el) el.value = currentLang;
+  }
 }
 function esc(s) { const A = String.fromCharCode(38); return String(s).replace(/&/g, A + "amp;").replace(/</g, A + "lt;").replace(/>/g, A + "gt;").replace(/"/g, A + "quot;"); }
 function saveGame() {
@@ -868,9 +928,11 @@ $("#speed-select").onchange = (e) => {
   const v = Number(e.target.value);
   player.speedIdx = Math.max(0, SPEED_LEVELS.indexOf(v));
 };
-$("#lang-select").onchange = (e) => {
-  setLanguage(e.target.value);
-};
+// Language selectors (topbar + in-menu) share one handler.
+for (const id of ["#lang-select", "#lang-select-menu"]) {
+  const el = $(id);
+  if (el) el.onchange = (e) => setLanguage(e.target.value);
+}
 // ---------------------------------------------------------------- keyboard
 window.addEventListener("keydown", (e) => {
   if ($("#view-player").classList.contains("hidden")) return;
@@ -905,5 +967,7 @@ window.__re0story = {
   get player() { return player; },
   get uiHidden() { return uiHidden; },
   get lang() { return currentLang; },
+  get packs() { return packs; },
   startSection, startExtra, setLanguage, playChain,
+  getTranslatedLine, getTranslatedName, getTranslatedChapter, getTranslatedSection,
 };
