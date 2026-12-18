@@ -57,6 +57,19 @@ check("at least one sprite loaded", anySprite || hook.player.idx < 20, anySprite
 
 check("no JS errors", errors.length === 0, errors.join("; ").slice(0, 200));
 
+// --- library carousel / i18n checks ---
+const cards = [...document.querySelectorAll("#chapters-grid .chapter-card")];
+check("main carousel has 12 cards", cards.length === 12, `${cards.length}`);
+check("no events cards in main carousel", document.querySelectorAll("#chapters-grid .events-grid").length === 0
+  && document.querySelectorAll("#chapters-grid .chapter-card").length === 12, "events moved out");
+const arcTitle = document.querySelector("#arc-title")?.textContent || "";
+check("arc title is English", /^[\x00-\x7F\s]*$/.test(arcTitle) && arcTitle.length > 0, JSON.stringify(arcTitle));
+const noUndefined = !/undefined/.test(document.querySelector("#events-section")?.innerHTML || "")
+  && !cards.some(c => /undefined/.test(c.innerHTML));
+check("no 'undefined' text rendered", noUndefined);
+const evtCards = document.querySelectorAll("#events-section .chapter-card").length;
+check("events section has 5 cards", evtCards === 5, `${evtCards}`);
+
 console.log("\n=== RESULTS ===");
 console.log(`${errors.length === 0 ? "ALL PASSED" : "FAILURES: " + errors.length}`);
 process.exit(errors.length > 0 ? 1 : 0);

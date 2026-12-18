@@ -19,7 +19,25 @@ class El {
     this._innerHTML = "";
     this._src = "";
     this.id = "";
-    this.className = "";
+    this._className = "";
+    // layout / scroll geometry (mimic a browser viewport)
+    this.scrollLeft = 0;
+    this.scrollTop = 0;
+    this.clientWidth = 1920;
+    this.clientHeight = 1080;
+    this.offsetLeft = 0;
+    this.offsetTop = 0;
+    this.offsetWidth = 200;
+    this.offsetHeight = 200;
+  }
+  get className() { return this._className; }
+  set className(v) {
+    this._className = String(v);
+    // keep classList in sync so contains()/toggle() see assigned classes
+    if (this.classList?._s) {
+      this.classList._s.clear();
+      for (const c of this._className.split(/\s+/)) if (c) this.classList._s.add(c);
+    }
   }
   get textContent() { return this._text; }
   set textContent(v) { this._text = String(v); }
@@ -28,6 +46,7 @@ class El {
   set src(v) { this._src = v; }
   get src() { return this._src; }
   appendChild(c) { this.children.push(c); return c; }
+  append(...cs) { for (const c of cs) this.children.push(c); }
   insertAdjacentHTML(_p, h) { this._innerHTML += h; }
   addEventListener() {}
   removeEventListener() {}
@@ -43,7 +62,19 @@ class El {
     }
     return null;
   }
-  querySelectorAll() { return []; }
+  // supports ".class" and ".a, .b" selectors, recursive over children
+  querySelectorAll(sel) {
+    const wants = String(sel).split(",").map(s => s.trim().replace(/^\./, "")).filter(Boolean);
+    const out = [];
+    const walk = (el) => {
+      for (const c of el.children || []) {
+        if (c.classList && wants.some(w => c.classList.contains(w))) out.push(c);
+        walk(c);
+      }
+    };
+    walk(this);
+    return out;
+  }
   remove() {}
   play() { this._played = true; return Promise.resolve(); }
   pause() {}
@@ -59,7 +90,22 @@ globalThis.document = {
   createElement: tag => new El(tag),
   getElementById: byId,
   querySelector: sel => sel.startsWith("#") ? byId(sel.slice(1)) : new El(),
-  querySelectorAll: () => [],
+  querySelectorAll: (sel) => {
+    sel = String(sel).trim();
+    // "#id .class" -> look inside a specific registered element
+    const scoped = sel.match(/^#([\w-]+)\s+(.+)$/);
+    if (scoped) {
+      const container = byId(scoped[1]);
+      return container.querySelectorAll ? container.querySelectorAll(scoped[2]) : [];
+    }
+    // "#id" -> the element itself (registry instance)
+    if (sel.startsWith("#")) {
+      const el = byId(sel.slice(1));
+      return el && el.className !== undefined ? [el] : [el];
+    }
+    if (sel.startsWith(".")) return document.body.querySelectorAll(sel);
+    return [];
+  },
   addEventListener() {},
 };
 

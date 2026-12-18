@@ -17,6 +17,7 @@ const store = {
 let data = null;
 let i18n = null;
 let i18nSections = null;   // zh section name -> en
+let i18nChapters = null;   // zh chapter/arc title -> en
 let player = null;
 let session = null;   // {kind:'section'|'extra', group?, id}
 let currentLang = localStorage.getItem("re0-story/lang") || "en";  // "zh" | "en" | "jp"
@@ -24,17 +25,19 @@ let currentLang = localStorage.getItem("re0-story/lang") || "en";  // "zh" | "en
 async function boot() {
   try {
     console.log("[boot] loading data...");
-    const [beats, chapters, assets, i18nData, sectionsData] = await Promise.all([
+    const [beats, chapters, assets, i18nData, sectionsData, chapterTitles] = await Promise.all([
       store.json("/data/beats.json"),
       store.json("/data/chapters.json"),
       store.json("/data/assets.json"),
       store.json("/data/i18n/en.json").catch(() => ({})),
       store.json("/data/i18n/sections.json").catch(() => ({})),
+      store.json("/data/i18n/chapters.json").catch(() => ({})),
     ]);
     console.log("[boot] data loaded:", { beats: Object.keys(beats).length, chapters: Object.keys(chapters.chapters || {}).length });
     data = { beats, chapters, assets };
     i18n = i18nData;
     i18nSections = sectionsData;
+    i18nChapters = chapterTitles;
     console.log("[boot] calling renderLibrary...");
     renderLibrary();
     console.log("[boot] renderLibrary done");
@@ -148,17 +151,19 @@ function renderLibrary() {
     const isChapterIcon = !!chapter.chapter_icon;
     const iconUrl = iconName ? (isChapterIcon ? "/assets/chapter_icon/" : "/assets/scene/") + iconName + ".png" : null;
 
-    // Translate chapter name
-    const displayName = getTranslatedSection(chapter.chapter_text) ?? chapter.chapter_text ?? chapter.name ?? "Chapter " + cid;
-    const chapterSubtitle = getTranslatedSection(chapter.name) ?? chapter.name;
+    // Chapter title (translated) + subtitle (chapter.name is absent on book-3
+    // chapters — omit the element entirely rather than printing "undefined")
+    const titleEn = getTranslatedChapter(chapter.chapter_text) || ("Chapter " + cid);
+    const subtitle = chapter.name ? getTranslatedSection(chapter.name) : "";
 
     const btn = document.createElement("button");
     btn.className = "chapter-card";
-    btn.dataset.title = displayName;
+    btn.dataset.title = titleEn;
+    btn.dataset.cid = String(cid);
     btn.innerHTML = '<div class="card-art" style="background-image: url(' + (iconUrl || "") + ');"></div>' +
       '<div class="chapter-info">' +
-        '<h3 class="chapter-title">' + esc(chapter.chapter_text ?? ("Chapter " + cid)) + '</h3>' +
-        '<p class="chapter-subtitle">' + esc(getTranslatedSection(chapter.name) ?? chapter.name) + '</p>' +
+        '<h3 class="chapter-title">' + esc(titleEn) + '</h3>' +
+        (subtitle ? '<p class="chapter-subtitle">' + esc(subtitle) + '</p>' : '') +
       '</div>';
 
     btn.onclick = () => onChapterCardClick(btn, cid);
@@ -178,27 +183,31 @@ function renderLibrary() {
 
     const eventsGrid = document.createElement("div");
     eventsGrid.className = "events-grid";
+    eventsGrid.id = "events-grid";
 
     for (const { cid, chapter } of eventsSections) {
       const iconName = chapter.chapter_icon ||
                        (Object.keys(data.assets?.scene || {}).some(s => s.includes(chapter.scene)) ? chapter.scene : null);
       const isChapterIcon = !!chapter.chapter_icon;
       const iconUrl = iconName ? (isChapterIcon ? "/assets/chapter_icon/" : "/assets/scene/") + iconName + ".png" : null;
-      const displayName = getTranslatedSection(chapter.chapter_text) ?? chapter.chapter_text ?? chapter.name ?? "Chapter " + cid;
+      const titleEn = getTranslatedChapter(chapter.chapter_text) || ("Chapter " + cid);
+      const subtitle = chapter.name ? getTranslatedSection(chapter.name) : "";
 
       const evtBtn = document.createElement("button");
       evtBtn.className = "chapter-card";
-      evtBtn.dataset.title = displayName;
+      evtBtn.dataset.title = titleEn;
+      evtBtn.dataset.cid = String(cid);
       evtBtn.innerHTML = '<div class="card-art" style="background-image: url(' + (iconUrl || "") + ');"></div>' +
         '<div class="chapter-info">' +
-          '<h3 class="chapter-title">' + esc(chapter.chapter_text ?? ("Chapter " + cid)) + '</h3>' +
-          '<p class="chapter-subtitle">' + esc(getTranslatedSection(chapter.name) ?? chapter.name) + '</p>' +
+          '<h3 class="chapter-title">' + esc(titleEn) + '</h3>' +
+          (subtitle ? '<p class="chapter-subtitle">' + esc(subtitle) + '</p>' : '') +
         '</div>';
 
       evtBtn.onclick = () => renderSections(cid);
       eventsGrid.appendChild(evtBtn);
     }
-    eventsWrap.append(eventsHeader, eventsGrid);
+    eventsWrap.appendChild(eventsHeader);
+    eventsWrap.appendChild(eventsGrid);
   }
 
   show("view-library");
@@ -209,7 +218,6 @@ function renderLibrary() {
 // Coverflow-style: the card nearest the horizontal center of the viewport is
 // "active" (scaled up, gilt frame, arc header shows its title). Clicking a
 // non-active card centers it; clicking the active card opens its sections.
-let carouselTicking = false;
 let carouselNavBound = false;
 
 function onChapterCardClick(btn, cid) {
@@ -221,18 +229,22 @@ function onChapterCardClick(btn, cid) {
 }
 
 function centerCard(card) {
-  const grid = $("#chapters-grid");
+  const grid = card?.closest?.(".chapters-grid, .events-grid") || $("#chapters-grid");
   if (!grid || !card) return;
+  // scroll-padding-free centering: the grid's side padding already biases the
+  // snap area, so a plain center calculation lands the card dead-center.
   const offset = card.offsetLeft - (grid.clientWidth - card.offsetWidth) / 2;
   grid.scrollTo({ left: offset, behavior: "smooth" });
 }
 
-function updateActiveCard() {
-  const grid = $("#chapters-grid");
-  if (!grid) return;
-  const center = grid.scrollLeft + grid.clientWidth / 2;
+// Marks the card nearest the horizontal center of `grid` as active and returns
+// it. Works for the main carousel and the events strip alike.
+function updateActiveCard(grid) {
+  grid = grid || $("#chapters-grid");
+  if (!grid) return null;
   const cards = [...grid.querySelectorAll(".chapter-card")];
-  if (!cards.length) return;
+  if (!cards.length) return null;
+  const center = grid.scrollLeft + grid.clientWidth / 2;
   let best = null;
   let bestDist = Infinity;
   for (const c of cards) {
@@ -240,47 +252,86 @@ function updateActiveCard() {
     const dist = Math.abs(cCenter - center);
     if (dist < bestDist) { bestDist = dist; best = c; }
   }
-  if (!best) return;
+  if (!best) return null;
   for (const c of cards) c.classList.toggle("active", c === best);
-  const title = best.dataset.title || best.querySelector(".chapter-title")?.textContent || "";
-  const arcTitle = $("#arc-title");
-  if (arcTitle) arcTitle.textContent = title;
+  grid._activeCard = best;
+  // Keep the arc header in sync when the main carousel's active card changes.
+  if (grid.id === "chapters-grid") {
+    const arc = $("#arc-title");
+    if (arc) arc.textContent = best.dataset.title || "";
+  }
+  return best;
 }
 
-function carouselStep(dir) {
-  const grid = $("#chapters-grid");
+function carouselStep(grid, dir) {
+  grid = grid || $("#chapters-grid");
   if (!grid) return;
   const card = grid.querySelector(".chapter-card");
-  const step = card ? card.offsetWidth + 18 : grid.clientWidth * 0.6;
+  const gap = parseFloat(getComputedStyle(grid).columnGap || getComputedStyle(grid).gap || "18");
+  const step = card ? card.offsetWidth + gap : grid.clientWidth * 0.6;
   grid.scrollBy({ left: dir * step, behavior: "smooth" });
-  console.log("[carousel] scroll", dir);
+}
+
+// Which carousel currently occupies the most viewport area — arrows and Enter
+// act on this one.
+function focusedCarousel() {
+  const grids = [$("#chapters-grid"), $("#events-grid")].filter(Boolean);
+  if (!grids.length) return null;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  let best = null, bestVis = 0;
+  for (const g of grids) {
+    const r = g.getBoundingClientRect();
+    const vis = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+    if (vis > bestVis) { bestVis = vis; best = g; }
+  }
+  return best || grids[0];
+}
+
+function openActiveCard(grid) {
+  const card = grid?._activeCard || grid?.querySelector(".chapter-card.active");
+  if (card) card.click();
+}
+
+function bindGridScroll(grid) {
+  if (!grid) return;
+  if (grid._scrollBound) return;
+  grid._scrollBound = true;
+  let ticking = false;
+  grid.addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      updateActiveCard(grid);
+      ticking = false;
+    });
+  }, { passive: true });
 }
 
 function initChapterCarousel() {
   const grid = $("#chapters-grid");
   if (!grid) return;
-  const onScroll = () => {
-    if (carouselTicking) return;
-    carouselTicking = true;
-    requestAnimationFrame(() => { updateActiveCard(); carouselTicking = false; });
-  };
-  grid.removeEventListener("scroll", onScroll);
-  grid.addEventListener("scroll", onScroll, { passive: true });
+
+  bindGridScroll(grid);
+  bindGridScroll($("#events-grid"));
 
   // Bind nav buttons via the onclick property — immune to listener stacking
   // when renderLibrary runs more than once, and simpler to verify.
   const prev = $("#carousel-prev");
   const next = $("#carousel-next");
-  if (prev) prev.onclick = () => carouselStep(-1);
-  if (next) next.onclick = () => carouselStep(1);
+  if (prev) prev.onclick = () => carouselStep(focusedCarousel(), -1);
+  if (next) next.onclick = () => carouselStep(focusedCarousel(), 1);
   console.log("[carousel] nav bound:", !!prev, !!next);
 
-  // Keyboard: left/right arrows page the carousel when the library is showing.
+  // Keyboard: arrows page whichever carousel is on screen, Enter opens the
+  // centered card of that carousel.
   if (!carouselNavBound) {
     globalThis.addEventListener?.("keydown", (e) => {
       if ($("#view-library")?.classList.contains("hidden")) return;
-      if (e.key === "ArrowLeft") { carouselStep(-1); e.preventDefault(); }
-      else if (e.key === "ArrowRight") { carouselStep(1); e.preventDefault(); }
+      const g = focusedCarousel();
+      if (!g) return;
+      if (e.key === "ArrowLeft") { carouselStep(g, -1); e.preventDefault(); }
+      else if (e.key === "ArrowRight") { carouselStep(g, 1); e.preventDefault(); }
+      else if (e.key === "Enter") { openActiveCard(g); e.preventDefault(); }
     });
     carouselNavBound = true;
   }
@@ -293,7 +344,7 @@ function initChapterCarousel() {
   });
 } function renderSections(cid) {
   const ch = data.chapters.chapters[String(cid)];
-  $("#sections-title").textContent = getTranslatedSection(ch.chapter_text) ?? ch.chapter_text ?? `Chapter ${cid}`;
+  $("#sections-title").textContent = getTranslatedChapter(ch.chapter_text) || getTranslatedSection(ch.chapter_text) || `Chapter ${cid}`;
   const list = $("#section-list");
   list.innerHTML = "";
   let shown = 0;
@@ -681,6 +732,14 @@ function getTranslatedSection(name) {
   if (!name) return name;
   if (currentLang === "zh" || !i18nSections) return name;
   return i18nSections[name] ?? name;
+}
+
+// Chapter/arc titles (chapter_text) come from data/i18n/chapters.json.
+// Returns "" when there is no usable title so callers can omit the element.
+function getTranslatedChapter(text) {
+  if (text == null) return "";
+  if (currentLang === "zh" || !i18nChapters) return String(text);
+  return i18nChapters[text] ?? text;
 }
 // Modified renderRich with translation support
 function renderRichTranslated(beatId, lineIdx, text) {
