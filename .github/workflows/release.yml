@@ -20,7 +20,7 @@ jobs:
             asset: re-infinite-linux-x64
           - os: windows-latest
             asset: re-infinite-windows-x64.exe
-          - os: macos-latest
+          - os: macos-15
             asset: re-infinite-macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
