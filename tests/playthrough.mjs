@@ -102,8 +102,12 @@ const KNOWN_MISSING_VOICE = /^voice_(ram|rem)younian_/;
 const isKnownMissing = (kind, name) =>
   KNOWN_MISSING.has(name) || (kind === "voice" && KNOWN_MISSING_VOICE.test(name));
 
+const HAVE_ASSETS = existsSync(ROOT + "/assets");
+if (!HAVE_ASSETS)
+  console.log("(assets/ not extracted — skipping asset-existence checks; run play.py to extract)");
+
 const assetExists = (kind, name) => {
-  if (!name) return true;
+  if (!name || !HAVE_ASSETS) return true;
   const file = kind === "portrait" ? `assets/portrait/${name}#0.png`
     : kind === "scene" ? `assets/scene/${name}.png`
     : kind === "voice" ? `assets/voice/${name}.ogg`

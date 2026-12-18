@@ -275,6 +275,10 @@ def test_extra_stories():
 
 
 def main():
+    if not ex.DEFAULT_CONFIG_DIR.exists():
+        print(f"SKIP: source Lua dump not found at {ex.DEFAULT_CONFIG_DIR}")
+        print("      (needed only to regenerate data/*.json; committed data + other tests work without it)")
+        return 0
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0
     for fn in tests:

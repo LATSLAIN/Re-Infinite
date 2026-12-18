@@ -155,7 +155,7 @@ globalThis.localStorage = {
 
 globalThis.fetch = async path => {
   const rel = String(path).replace(/^\//, "");
-  const file = "/Extra/re0-story/" + rel;
+  const file = ROOT + "/" + rel;
   console.log("[fetch]", path, "->", file);
   try {
     const body = fs.readFileSync(file);
