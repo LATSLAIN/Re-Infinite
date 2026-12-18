@@ -233,3 +233,4 @@ details p { color: var(--dim); margin: 10px 0 0; font-size: .92rem; }
   .controls-grid { grid-template-columns: 1fr; gap: 20px; }
   .hero .subtitle { letter-spacing: .2em; }
 }
+
