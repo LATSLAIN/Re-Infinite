@@ -12,9 +12,9 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
   font: 15px/1.6 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
-#app { height: 100%; }
+#app { height: 100%; display: flex; flex-direction: column; }
 .hidden { display: none !important; }
-.view { height: 100%; overflow: auto; }
+.view { display: flex; flex-direction: column; height: 100%; overflow: auto; }
 button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
   border-radius: 8px; padding: 8px 14px; cursor: pointer; }
 button:hover { border-color: var(--accent); }
@@ -187,14 +187,181 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
   -webkit-text-fill-color: transparent;
 }
 
+/* ---------- arc header (golden title + diamond deco) ---------- */
+.arc-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 22px 24px 4px;
+}
+.arc-header h2 {
+  margin: 0;
+  font-size: clamp(1.3rem, 3vw, 1.9rem);
+  letter-spacing: .16em;
+  font-weight: 700;
+  background: linear-gradient(180deg, #fff6d0 0%, #f0cf72 35%, #d4af37 60%, #fbe89a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 8px rgba(212, 175, 55, .45));
+  text-align: center;
+  min-width: 12ch;
+}
+.arc-deco {
+  color: #ffe9a8;
+  font-size: 1rem;
+  text-shadow: 0 0 8px rgba(255, 215, 106, .95), 0 0 20px rgba(255, 180, 60, .65);
+  animation: diamond-pulse 2.6s ease-in-out infinite;
+}
+.arc-deco.right { animation-delay: 1.3s; }
+@keyframes diamond-pulse {
+  0%, 100% { opacity: .55; transform: scale(.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* ---------- carousel nav ---------- */
+.carousel-nav {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  padding: 2px 0 10px;
+}
+.carousel-btn {
+  background: none;
+  border: none;
+  color: #ffd76a;
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 14px;
+  border-radius: 8px;
+  text-shadow: 0 0 10px rgba(255, 215, 106, .7);
+  transition: transform .15s ease, color .15s ease;
+}
+.carousel-btn:hover {
+  color: #fff3c4;
+  transform: scale(1.25);
+  border-color: transparent;
+}
+
+/* ---------- chapter carousel ---------- */
 .chapters-grid {
   flex: 1;
-  padding: 24px;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 20px;
-  align-content: start;
+  min-height: 0;
+  padding: 16px 24px 28px;
+  display: flex;
+  flex-direction: row;
+  gap: 18px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  align-items: center;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 50%;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chapter-card {
+  flex: 0 0 auto;
+  position: relative;
+  width: clamp(150px, 15vw, 190px);
+  scroll-snap-align: center;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid rgba(120, 100, 60, .55);
+  background: rgba(12, 14, 20, .9);
+  transform: scale(.78);
+  opacity: .72;
+  filter: saturate(.7) brightness(.75);
+  transition: transform .35s cubic-bezier(.22,.9,.3,1), opacity .35s ease,
+              filter .35s ease, box-shadow .35s ease, border-color .35s ease;
+  display: flex;
+  flex-direction: column;
+}
+.chapter-card:hover {
+  opacity: .95;
+  filter: saturate(.95) brightness(.95);
+}
+
+/* the card's chapter artwork (3:4 portrait icon) fills the card */
+.chapter-card .card-art {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  position: relative;
+}
+
+/* ---------- active (centered) card: ornate gold + stained glass ---------- */
+.chapter-card.active {
+  transform: scale(1.06);
+  opacity: 1;
+  filter: none;
+  border-color: #e8c766;
+  box-shadow:
+    0 0 0 1px rgba(255, 244, 200, .55),
+    0 0 28px rgba(212, 175, 55, .5),
+    0 18px 50px rgba(0, 0, 0, .55);
+  z-index: 3;
+}
+/* inner gilt frame */
+.chapter-card.active::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(255, 236, 170, .55);
+  border-radius: 9px;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: inset 0 0 0 3px rgba(120, 90, 30, .35);
+}
+/* stained-glass light wash over the artwork */
+.chapter-card.active .card-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg,
+    rgba(255, 150, 60, .20) 0%,
+    rgba(255, 220, 130, .12) 30%,
+    rgba(90, 140, 255, .16) 62%,
+    rgba(255, 240, 190, .18) 100%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* title ribbon below artwork */
+.chapter-card .chapter-info {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: linear-gradient(180deg, rgba(10,12,18,.92), rgba(20, 16, 8, .96));
+  border-top: 1px solid rgba(212, 175, 55, .35);
+}
+.chapter-card.active .chapter-info {
+  border-top-color: #e8c766;
+}
+.chapter-title {
+  font-size: .92rem;
+  font-weight: 600;
+  color: #f0e2b6;
+  margin: 0;
+  line-height: 1.3;
+  text-align: center;
+  letter-spacing: .04em;
+}
+.chapter-card.active .chapter-title {
+  color: #ffe9a8;
+  text-shadow: 0 0 10px rgba(255, 215, 106, .5);
+}
+.chapter-subtitle {
+  font-size: .74rem;
+  color: var(--dim);
+  margin: 0;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .chapter-card {
@@ -245,6 +412,29 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
   color: var(--dim);
   margin: 0;
   line-height: 1.4;
+}
+
+.events-header {
+  padding: 0 24px;
+  margin: 24px 24px 12px;
+  color: var(--accent);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.events-grid {
+  flex: 1;
+  min-height: 0;
+  padding: 0 24px 24px;
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
 }
 
 .chapter-card:hover .chapter-icon {
