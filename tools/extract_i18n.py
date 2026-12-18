@@ -210,6 +210,8 @@ def build_en(trans_dir: Path) -> dict:
             if not isinstance(en_beat, dict):
                 continue
             en_lines = en_beat.get("content")
+            if isinstance(en_lines, str) and en_lines:
+                en_lines = [en_lines]
             if isinstance(en_lines, list) and en_lines:
                 zh_c = cn_beat.get("content")
                 text = "\n".join(str(c) for c in en_lines)
@@ -245,7 +247,7 @@ def build_en(trans_dir: Path) -> dict:
     sections = load_en_map("sections.json")
     sections.update(load_en_map("sections_extra.json"))
     return {"lines": lines, "names": drop_stage_dirs(names),
-            "choices": drop_stage_dirs(choices),
+            "choices": choices,          # keys are beat ids — do NOT drop as "numbering"
             "chapters": drop_stage_dirs(chapters), "sections": drop_stage_dirs(sections)}
 
 

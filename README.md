@@ -35,7 +35,7 @@ One pack per language in `data/i18n/`, all with the same shape:
 |------|--------|----------|
 | `zh.json` | TW client Lua (`data_story*.lua`, `data_chapter/section.lua`) | 100% — 22,970 lines, 343 names |
 | `jp.json` | JP client `jp_tree` (`DataStory<id>Content` keys) | 96.3% lines, 91 names, 14/27 chapters |
-| `en.json` | translated story scripts + `data_role.name_en` | 96.6% lines, 259 names, 8 choice sets |
+| `en.json` | translated story scripts + `data_role.name_en` | 96.6% lines (rest are `……`), 259 names, 240/240 choice sets |
 
 `beats.json` holds structure only (scene/effects/choices/next); all text comes
 from the packs, so `zh` is both the fallback language and the key space for
