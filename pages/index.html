@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Re:Zero INFINITY — Story Viewer</title>
+<meta name="description" content="Offline fan story viewer for Re:Zero − Starting Life in Another World: INFINITY. Runs on your own game files; no game assets are hosted.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0d12'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23e8c766'%3E%E2%97%86%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="bg-glow" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">◆ Fan project · non-commercial ◆</p>
+    <h1>Re:Zero <span>INFINITY</span></h1>
+    <p class="subtitle">Story Viewer</p>
+    <p class="lead">
+      An offline, browser-based reader for the story mode of
+      <em>Re:Zero − Starting Life in Another World: INFINITY</em>:
+      dialogue, portraits, backgrounds, voice, BGM, sound effects and choices —
+      with Chinese, English and Japanese text.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="#setup">Get started</a>
+      <a class="btn" href="https://github.com/LATSLAIN/Re-Infinite">View on GitHub</a>
+    </div>
+    <p class="fineprint">
+      No game assets are hosted here. The launcher extracts the media from the copy
+      of the game on your own device.
+    </p>
+  </div>
+  <div class="hero-deco" aria-hidden="true">◆</div>
+</header>
+
+<main>
+
+  <section id="setup" class="section">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="section-lead">You run it locally with your own game file. Nothing is uploaded anywhere.</p>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <h3>Get the viewer</h3>
+          <p>Clone the repository or download the ZIP.</p>
+          <div class="code-block">
+            <code>git clone https://github.com/LATSLAIN/Re-Infinite.git</code>
+            <button class="copy" data-copy="git clone https://github.com/LATSLAIN/Re-Infinite.git" aria-label="Copy">Copy</button>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <h3>Install the extractor</h3>
+          <p>Python 3.10+ on Windows, macOS or Linux.</p>
+          <div class="code-block">
+            <code>python -m pip install -r requirements.txt</code>
+            <button class="copy" data-copy="python -m pip install -r requirements.txt" aria-label="Copy">Copy</button>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <h3>Point it at your game file</h3>
+          <p>APK, XAPK, OBB or an extracted folder — then your browser opens.</p>
+          <div class="code-block">
+            <code>python3 play.py /path/to/game.apk</code>
+            <button class="copy" data-copy="python3 play.py /path/to/game.apk" aria-label="Copy">Copy</button>
+          </div>
+        </div>
+      </div>
+      <p class="platforms">
+        Windows: double-click <code>play.bat</code> or run <code>py play.py</code> ·
+        macOS / Linux: <code>./play.sh</code> or <code>python3 play.py</code>.
+        The viewer opens at <code>http://127.0.0.1:4173/</code>.
+      </p>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <h2>Features</h2>
+      <div class="features">
+        <article class="feature">
+          <h3>Full story playback</h3>
+          <p>Dialogue, portraits, backgrounds, voice lines, BGM, sound effects, scene
+             transitions, choices, auto / skip / speed controls.</p>
+        </article>
+        <article class="feature">
+          <h3>Ornate library</h3>
+          <p>A cover-flow carousel of chapter cards with gold frames, an events strip,
+             keyboard navigation and hover titles.</p>
+        </article>
+        <article class="feature">
+          <h3>Three languages</h3>
+          <p>English, Simplified/Traditional Chinese and Japanese story text with a
+             live language switcher and graceful fallback.</p>
+        </article>
+        <article class="feature">
+          <h3>Continue &amp; progress</h3>
+          <p>Autosaves every beat, a Continue button in the library, read markers in
+             section lists and per-chapter completion counts.</p>
+        </article>
+        <article class="feature">
+          <h3>Audio &amp; reading settings</h3>
+          <p>BGM / voice / SFX volume sliders and text size — saved between sessions.</p>
+        </article>
+        <article class="feature">
+          <h3>CG gallery &amp; music player</h3>
+          <p>Browse the 42 CG illustrations in a lightbox viewer and play any of the
+             47 BGM tracks from the jukebox.</p>
+        </article>
+        <article class="feature">
+          <h3>Backlog &amp; controls</h3>
+          <p>Searchable backlog, manual saves, hide-UI mode, fullscreen and a
+             controls reference on <code>?</code>.</p>
+        </article>
+        <article class="feature">
+          <h3>Touch friendly</h3>
+          <p>Tap to advance, swipe to go back, open the backlog or hide the UI;
+             responsive layout for phones.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>Supported game files</h2>
+      <p class="section-lead">The launcher reads story bundles straight out of the archive — nothing to unzip by hand.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Your copy</th><th>Format</th><th>What it provides</th></tr></thead>
+          <tbody>
+            <tr><td>Chinese / TW client 2.x</td><td><code>.apk</code></td><td>backgrounds, portraits, voice, BGM, SFX, chapter art</td></tr>
+            <tr><td>TW/JP bundle</td><td><code>.xapk</code> / <code>.obb</code></td><td>reads the OBB archive directly (no 2 GB extraction)</td></tr>
+            <tr><td>Extracted install</td><td>folder of <code>*.bundle</code></td><td>any of the above asset kinds found in the folder</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fineprint left">
+        Extracted media is written to <code>assets/</code> next to the viewer and is
+        resumable — delete the folder to start clean. Anything missing from your build
+        simply renders without media; the launcher reports exact counts.
+      </p>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <h2>Controls</h2>
+      <div class="controls-grid">
+        <div>
+          <h3>Keyboard</h3>
+          <ul class="keys">
+            <li><kbd>Space</kbd> / <kbd>Enter</kbd> — advance</li>
+            <li><kbd>Backspace</kbd> — back one line</li>
+            <li><kbd>A</kbd> — auto · <kbd>S</kbd> — skip</li>
+            <li><kbd>L</kbd> — backlog · <kbd>H</kbd> — hide UI</li>
+            <li><kbd>F</kbd> — fullscreen · <kbd>Esc</kbd> — menu</li>
+            <li><kbd>?</kbd> — controls help</li>
+            <li><kbd>←</kbd> <kbd>→</kbd> — browse chapters / events, <kbd>↑</kbd> <kbd>↓</kbd> switch strips, <kbd>Enter</kbd> open</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Touch</h3>
+          <ul class="keys">
+            <li><strong>Tap</strong> — advance / show UI</li>
+            <li><strong>Swipe ← / →</strong> — advance / back</li>
+            <li><strong>Swipe ↑</strong> — backlog</li>
+            <li><strong>Swipe ↓</strong> — hide / show UI</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>FAQ</h2>
+      <div class="faq">
+        <details>
+          <summary>Are game assets included?</summary>
+          <p>No. The repository contains only viewer code, story data, translations and tests.
+             Media is extracted locally from the game files you already own using the
+             <code>play.py</code> launcher.</p>
+        </details>
+        <details>
+          <summary>Does it need a server or an internet connection?</summary>
+          <p>No. The launcher starts a tiny local web server on <code>127.0.0.1</code> and opens
+             your browser. Once installed it runs completely offline.</p>
+        </details>
+        <details>
+          <summary>Why are some voices / scenes missing?</summary>
+          <p>A few assets (a handful of scenes, young Ram/Rem voice lines, a few SFX) were not
+             present in the shipped builds; they are documented gaps and fall back gracefully.</p>
+        </details>
+        <details>
+          <summary>Is this an official product?</summary>
+          <p>No. This is a non-commercial fan project. <em>Re:Zero − Starting Life in Another
+             World: INFINITY</em> and its assets belong to their respective rights holders.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p class="footer-title">Re:Zero <span>INFINITY</span> — Story Viewer</p>
+    <p>
+      Unofficial fan project · Code under the MIT license ·
+      <em>Re:Zero − Starting Life in Another World: INFINITY</em> © White Fox / Kadokawa / Komoejoy.
+    </p>
+    <p class="fineprint">
+      No copyrighted game media is hosted on this page or in the repository.
+      With thanks to the Re:Zero fan translation and preservation community.
+    </p>
+    <p><a href="https://github.com/LATSLAIN/Re-Infinite">github.com/LATSLAIN/Re-Infinite</a></p>
+  </div>
+</footer>
+
+<script>
+  for (const btn of document.querySelectorAll(".copy")) {
+    btn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(btn.dataset.copy); }
+      catch { /* clipboard blocked — ignore */ }
+      const old = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    });
+  }
+</script>
+</body>
+</html>

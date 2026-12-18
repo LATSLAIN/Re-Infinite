@@ -1,5 +1,7 @@
 # re0-story — offline story viewer for Re:Zero INFINITY (CN 2.1.8)
 
+Landing page: **https://latslain.github.io/Re-Infinite/**
+
 Fan project, non-commercial. Game assets are **not** redistributed here: this
 repo holds code, data, tests and the launcher only. Story media is extracted
 locally from the copy of the game **you** own. Re:Zero © White Fox / Kadokawa /
