@@ -1,0 +1,515 @@
+#!/usr/bin/env python3
+"""Re:Zero INFINITY Story Viewer — cross-platform launcher.
+
+Extracts the story assets from the game files YOU own (APK / XAPK / OBB /
+extracted game folder) into ./assets, then serves the viewer locally and opens
+it in your browser. Everything runs on your machine; nothing is uploaded.
+
+Usage:
+    python3 play.py [PATH]           # PATH = .apk / .xapk / .obb / folder
+    python3 play.py --extract-only   # just extract, don't serve
+    python3 play.py --help
+
+Works on Windows, macOS and Linux (Python 3.10+; `pip install -r requirements.txt`).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import mimetypes
+import os
+import socket
+import sys
+import webbrowser
+import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+REPO = Path(__file__).resolve().parent
+DATA = REPO / "data"
+ASSETS = REPO / "assets"
+
+SPRITE_KINDS = {"scene", "portrait", "chapter_icon"}
+AUDIO_KINDS = {"voice", "bgm", "sound"}
+KINDS = [k for k in ["scene", "portrait", "voice", "bgm", "sound", "chapter_icon"]
+         if k in SPRITE_KINDS or k in AUDIO_KINDS]
+
+# Bundle filenames that can contain story assets (see tools/export_assets.py).
+BUNDLE_PREFIXES = (
+    "ui-icon-plot_bust",
+    "ui-icon-detec_bust",
+    "ui-icon-banquet_bust",
+    "ui-icon-halow_bust",
+    "ui-icon-konosuba_bust",
+    "ui-icon-bonus_bust",
+    "ui-icon-ghostvillage_bust",
+    "ui-icon-memory_bust",
+    "ui-icon-love_bust",
+    "ui-icon-train_role",
+    "ui-icon-plot_background",
+    "ui-icon-love_cg",
+    "ui-icon-chapter_entry",
+    "sounds-",
+)
+
+
+# ---------------------------------------------------------------- input sources
+
+class SliceReader:
+    """Read-only seekable view of a byte range of a file.
+
+    XAPK entries are stored uncompressed, so an inner APK/OBB is a contiguous
+    slice of the outer .xapk. Reading it through this view avoids Python's
+    zipfile hanging on nested ZipExtFile streams (and avoids extracting 2 GB).
+    """
+    def __init__(self, fh, start: int, size: int):
+        self._fh = fh
+        self._start = start
+        self._size = size
+        self._pos = 0
+
+    def seekable(self): return True
+    def readable(self): return True
+    def writable(self): return False
+
+    def seek(self, off: int, whence: int = 0) -> int:
+        if whence == 0: self._pos = off
+        elif whence == 1: self._pos += off
+        elif whence == 2: self._pos = self._size + off
+        self._pos = max(0, min(self._pos, self._size))
+        return self._pos
+
+    def tell(self) -> int: return self._pos
+
+    def read(self, n: int = -1) -> bytes:
+        if n is None or n < 0:
+            n = self._size - self._pos
+        n = min(n, self._size - self._pos)
+        if n <= 0:
+            return b""
+        self._fh.seek(self._start + self._pos)
+        data = self._fh.read(n)
+        self._pos += len(data)
+        return data
+
+    def readinto(self, b):
+        data = self.read(len(b))
+        b[:len(data)] = data
+        return len(data)
+
+    def close(self): pass
+
+
+def _stored_data_offset(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> int:
+    """Offset of a STORED entry's payload inside the outer zip file."""
+    import struct
+    zf.fp.seek(info.header_offset)
+    hdr = zf.fp.read(30)
+    fnlen, extralen = struct.unpack_from("<HH", hdr, 26)
+    return info.header_offset + 30 + fnlen + extralen
+
+
+class Bundle:
+    """One .bundle entry somewhere (zip member, nested zip member, or file)."""
+    def __init__(self, name: str, opener):
+        self.name = name
+        self._open = opener
+
+    def read(self) -> bytes:
+        return self._open()
+
+
+class Source:
+    """A place the user pointed us at (APK, XAPK, OBB, folder)."""
+    def __init__(self, path: Path):
+        self.path = path
+        self.bundles: list[Bundle] = []
+        self._keep_open = []          # zip handles we must not close
+        self._collect()
+
+    def _collect(self):
+        p = self.path
+        if p.is_dir():
+            for f in sorted(p.rglob("*.bundle")):
+                if self._wanted(f.name):
+                    self.bundles.append(Bundle(f.name, lambda f=f: f.read_bytes()))
+            return
+
+        suffix = p.suffix.lower()
+        if suffix in (".apk", ".obb", ".zip"):
+            self._zip_bundles(p)
+        elif suffix in (".xapk", ".apks"):
+            # xapk = zip of inner .apk/.obb archives; apks = zip of split apks
+            outer = zipfile.ZipFile(p)
+            self._keep_open.append(outer)
+            raw = open(p, "rb")
+            self._keep_open.append(raw)
+            for info in outer.infolist():
+                n = info.filename.lower()
+                wanted_inner = (n.endswith((".apk", ".obb")) if suffix == ".xapk"
+                                else n.endswith(".apk"))
+                if not wanted_inner:
+                    continue
+                if info.compress_type == zipfile.ZIP_STORED:
+                    start = _stored_data_offset(outer, info)
+                    view = SliceReader(raw, start, info.file_size)
+                else:
+                    view = outer.open(info)          # slow fallback for deflated entries
+                try:
+                    inner = zipfile.ZipFile(view)
+                except Exception:
+                    continue
+                self._keep_open.append(inner)
+                for e in inner.infolist():
+                    if e.filename.lower().endswith(".bundle") and self._wanted(e.filename):
+                        self.bundles.append(Bundle(e.filename,
+                                                   lambda z=inner, nm=e.filename: z.read(nm)))
+        else:
+            raise SystemExit(f"Unsupported input: {p}. Use your game's .apk, .xapk, .obb or an extracted folder.")
+
+    def _zip_bundles(self, p: Path):
+        try:
+            z = zipfile.ZipFile(p)
+        except zipfile.BadZipFile:
+            raise SystemExit(f"Not a zip/APK file: {p}")
+        self._keep_open.append(z)
+        for e in z.infolist():
+            if e.filename.lower().endswith(".bundle") and self._wanted(e.filename):
+                self.bundles.append(Bundle(e.filename, lambda k=e.filename: z.read(k)))
+
+    @staticmethod
+    def _wanted(entry_name: str) -> bool:
+        base = entry_name.rsplit("/", 1)[-1].lower()
+        return base.endswith(".bundle") and any(base.startswith(p) for p in BUNDLE_PREFIXES)
+
+    def close(self):
+        for z in self._keep_open:
+            try:
+                z.close()
+            except Exception:
+                pass
+        self._keep_open.clear()
+
+
+# ---------------------------------------------------------------- extraction
+
+MISSING_CACHE = "missing.json"     # names scanned for and absent from this game build
+
+
+def cached_missing() -> dict[str, set[str]]:
+    try:
+        raw = json.loads((ASSETS / MISSING_CACHE).read_text(encoding="utf-8"))
+        return {k: set(raw.get(k, [])) for k in KINDS}
+    except Exception:
+        return {k: set() for k in KINDS}
+
+
+def missing_names(use_cache: bool = True) -> dict[str, set[str]]:
+    """Asset names from data/assets.json that have no exported file yet."""
+    assets = json.loads((DATA / "assets.json").read_text(encoding="utf-8"))
+    cached = cached_missing() if use_cache else {}
+    out = {}
+    for kind in KINDS:
+        names = set(assets.get(kind, {}).keys())
+        out[kind] = {n for n in names
+                     if not asset_path(kind, n).exists() and n not in cached.get(kind, ())}
+    return out
+
+
+def save_missing_cache(remaining: dict[str, set[str]]):
+    try:
+        ASSETS.mkdir(parents=True, exist_ok=True)
+        (ASSETS / MISSING_CACHE).write_text(
+            json.dumps({k: sorted(v) for k, v in remaining.items()}, ensure_ascii=False, indent=1),
+            encoding="utf-8")
+    except Exception:
+        pass
+
+
+def asset_path(kind: str, name: str) -> Path:
+    if kind == "portrait":
+        return ASSETS / "portrait" / f"{name}#0.png"
+    ext = ".png" if kind in SPRITE_KINDS else ".ogg"
+    return ASSETS / kind / f"{name}{ext}"
+
+
+def extract(sources: list[Source], force: bool = False) -> dict:
+    try:
+        import UnityPy
+    except ImportError:
+        raise SystemExit("UnityPy is not installed. Run:  pip install -r requirements.txt")
+
+    remaining = missing_names(use_cache=not force)
+    if force:
+        assets = json.loads((DATA / "assets.json").read_text(encoding="utf-8"))
+        remaining = {k: set(assets.get(k, {}).keys()) for k in KINDS}
+
+    total_needed = sum(len(v) for v in remaining.values())
+    if total_needed == 0:
+        cached = cached_missing()
+        n_cached = sum(len(v) for v in cached.values())
+        if n_cached:
+            print(f"Assets already extracted ({n_cached} not available in this game build; "
+                  f"run with --force to rescan).")
+        else:
+            print("Assets already extracted — nothing to do.")
+        return {"extracted": 0, "missing": {k: len(cached.get(k, ())) for k in KINDS}}
+
+    # name -> kind lookup (names don't collide across kinds)
+    sprite_map = {n: k for k in SPRITE_KINDS for n in remaining[k]}
+    audio_map = {n: k for k in AUDIO_KINDS for n in remaining[k]}
+
+    for kind in KINDS:
+        (ASSETS / kind).mkdir(parents=True, exist_ok=True)
+
+    stats = {"bundles": 0, "extracted": 0, "errors": 0}
+    seen_bundles = 0
+    all_bundles = [b for s in sources for b in s.bundles]
+
+    for bundle in all_bundles:
+        if not sprite_map and not audio_map:
+            break
+        seen_bundles += 1
+        try:
+            env = UnityPy.load(bundle.read())
+        except Exception:
+            stats["errors"] += 1
+            continue
+        stats["bundles"] += 1
+        for obj in env.objects:
+            t = obj.type.name
+            if t == "Sprite":
+                try:
+                    d = obj.read()
+                    nm = getattr(d, "m_Name", None)
+                except Exception:
+                    continue
+                if nm not in sprite_map:
+                    continue
+                kind = sprite_map[nm]
+                try:
+                    img = d.image
+                    if img is None:
+                        continue
+                    out = asset_path(kind, nm)
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    img.save(out)
+                    stats["extracted"] += 1
+                    del sprite_map[nm]
+                    remaining[kind].discard(nm)
+                except Exception:
+                    stats["errors"] += 1
+            elif t == "AudioClip":
+                try:
+                    d = obj.read()
+                    nm = getattr(d, "m_Name", None)
+                except Exception:
+                    continue
+                if nm not in audio_map:
+                    continue
+                kind = audio_map[nm]
+                try:
+                    samples = d.samples
+                    if not samples:
+                        continue
+                    clip = next(iter(samples.values()))
+                    out = asset_path(kind, nm)
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_bytes(clip)
+                    stats["extracted"] += 1
+                    del audio_map[nm]
+                    remaining[kind].discard(nm)
+                except Exception:
+                    stats["errors"] += 1
+        if seen_bundles % 25 == 0 or seen_bundles == len(all_bundles):
+            done = sum(len(v) for v in remaining.values())
+            print(f"  scanned {seen_bundles}/{len(all_bundles)} bundles — "
+                  f"extracted {stats['extracted']}, {done} still missing", flush=True)
+
+    save_missing_cache(remaining)
+    print("\nExtraction summary:")
+    for kind in KINDS:
+        miss = remaining[kind]
+        print(f"  {kind:12} {len(miss):4} still missing" +
+              (f"  e.g. {sorted(miss)[:3]}" if miss else ""))
+    print(flush=True)
+    stats["missing"] = {k: len(v) for k, v in remaining.items()}
+    return stats
+
+
+# ---------------------------------------------------------------- local server
+
+MIME = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".md": "text/markdown; charset=utf-8",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+    ".ogg": "audio/ogg",
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".woff2": "font/woff2",
+}
+
+
+class ViewerHandler(BaseHTTPRequestHandler):
+    server_version = "re0-story"
+
+    def log_message(self, fmt, *args):       # keep the console quiet
+        pass
+
+    def _resolve(self, url_path: str) -> Path | None:
+        path = unquote(urlsplit(url_path).path)
+        if path == "/":
+            rel = "web/index.html"
+        elif path.startswith("/data/"):
+            rel = path.lstrip("/")
+        elif path.startswith("/assets/"):
+            rel = path.lstrip("/")
+        elif path.startswith("/web/"):
+            rel = path.lstrip("/")
+        else:
+            rel = "web" + path
+        f = (REPO / rel).resolve()
+        if not str(f).startswith(str(REPO.resolve())):
+            return None
+        return f
+
+    def _serve(self, head_only: bool):
+        f = self._resolve(self.path)
+        url = urlsplit(self.path).path
+        if f is None:
+            self.send_error(403)
+            return
+        if not f.is_file():
+            self.send_error(404, f"not found: {url}")
+            return
+        data = f.read_bytes()
+        ext = f.suffix.lower()
+        ctype = MIME.get(ext) or mimetypes.guess_type(str(f))[0] or "application/octet-stream"
+        no_store = url.startswith("/js/") or url.startswith("/data/")
+        self.send_response(200)
+        self.send_header("content-type", ctype)
+        self.send_header("content-length", str(len(data)))
+        self.send_header("cache-control", "no-store" if no_store else "no-cache")
+        self.send_header("content-security-policy",
+                         "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                         "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                         "font-src 'self' data:; connect-src 'self';")
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(data)
+
+    def do_GET(self):
+        self._serve(head_only=False)
+
+    def do_HEAD(self):
+        self._serve(head_only=True)
+
+
+def pick_port(preferred: int) -> int:
+    for port in range(preferred, preferred + 20):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    return preferred
+
+
+def serve(port: int, open_browser: bool):
+    port = pick_port(port)
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), ViewerHandler)
+    url = f"http://127.0.0.1:{port}/"
+    print(f"\nRe:Zero INFINITY — Story Viewer: {url}")
+    print("Press Ctrl+C to stop.\n")
+    if open_browser:
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        httpd.server_close()
+
+
+# ---------------------------------------------------------------- main
+
+def describe(sources: list[Source]) -> str:
+    total = sum(len(s.bundles) for s in sources)
+    names = ", ".join(s.path.name for s in sources)
+    return f"{names}: {total} story bundle entries"
+
+
+def main(argv=None) -> int:
+    global ASSETS
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except Exception:
+        pass
+    ap = argparse.ArgumentParser(
+        description="Extract story assets from your own Re:Zero INFINITY game files "
+                    "and open the viewer in your browser.")
+    ap.add_argument("path", nargs="?", help="game .apk / .xapk / .obb / extracted folder")
+    ap.add_argument("--port", type=int, default=4173)
+    ap.add_argument("--no-open", action="store_true", help="don't open the browser")
+    ap.add_argument("--extract-only", action="store_true", help="extract and exit")
+    ap.add_argument("--force", action="store_true", help="re-extract existing files")
+    ap.add_argument("--assets-dir", type=Path, default=ASSETS, help=argparse.SUPPRESS)
+    args = ap.parse_args(argv)
+    ASSETS = args.assets_dir
+
+    p = args.path
+    if not p:
+        print("Point this at your own copy of the game: an .apk / .xapk / .obb, or an extracted folder.")
+        try:
+            p = input("Path: ").strip().strip('"').strip("'")
+        except EOFError:
+            p = ""
+    if not p:
+        ap.print_help()
+        return 1
+
+    path = Path(p).expanduser()
+    if not path.exists():
+        print(f"Path not found: {path}")
+        return 1
+
+    print(f"Reading game files: {path}")
+    sources = [Source(path)]
+    print(f"Found {describe(sources)}")
+
+    if not any(s.bundles for s in sources):
+        print("No Re:Zero INFINITY story bundles found in that path.")
+        print("Expected entries like assets/Assets/ui-icon-plot_bust-*.bundle or sounds-*.bundle.")
+        return 1
+
+    try:
+        stats = extract(sources, force=args.force)
+    finally:
+        for s in sources:
+            s.close()
+
+    if args.extract_only:
+        return 0
+
+    have_assets = any(f.is_file() for f in ASSETS.glob("*/*") if f.suffix in (".png", ".ogg"))
+    if not have_assets and sum(stats["missing"].values()) > 0:
+        print("\nNo assets extracted — the viewer will start but media will be missing.")
+    serve(args.port, open_browser=not args.no_open)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

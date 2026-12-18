@@ -1,20 +1,53 @@
 # re0-story — offline story viewer for Re:Zero INFINITY (CN 2.1.8)
 
 Fan project, non-commercial. Game assets are **not** redistributed here: this
-repo holds code, schemas, tests and manifests only. Story media stays in the
-ignored `assets/` dir, exported locally by Phase 2 from the user's own client
-dump. Re:Zero © White Fox / Kadokawa / Komoejoy; this is a viewer, not a
-redistribution.
+repo holds code, data, tests and the launcher only. Story media is extracted
+locally from the copy of the game **you** own. Re:Zero © White Fox / Kadokawa /
+Komoejoy; this is a viewer, not a redistribution.
+
+## Quick start
+
+**Requirements:** Python 3.10+ (Windows, macOS or Linux).
+
+```sh
+# 1. Install the extractor dependency (once)
+python -m pip install -r requirements.txt        # on macOS/Linux use python3
+
+# 2. Point the launcher at your own game file
+python3 play.py /path/to/game.apk                # or .xapk / .obb / extracted folder
+python3 play.py                                  # or run with no argument and paste the path
+```
+
+On Windows you can also double-click `play.bat`, on macOS/Linux run `./play.sh`.
+The launcher:
+
+1. reads your `.apk` / `.xapk` (inner APK + OBB) / `.obb` / extracted game
+   folder — the bundles are read straight from the archive, nothing is uploaded;
+2. scans the story bundles (`ui-icon-plot_bust-*`, `story_bg*`, sounds-*,
+   `ui-icon-chapter_entry*`) and extracts only the files the viewer needs into
+   `assets/` (resumable; re-running skips what is already there);
+3. serves the viewer on `http://127.0.0.1:4173/` and opens your browser.
+
+Options: `--extract-only` (no server), `--force` (re-extract everything),
+`--port N`, `--no-open`.
+
+The viewer's UI and story text (`data/*.json`) ship in the repo; the media
+(backgrounds, portraits, voice, BGM, SFX, chapter art) comes from your own
+game file via the launcher.
 
 ## Layout
 
 ```
+play.py                  cross-platform launcher (extract + local server + open browser)
+play.sh / play.bat       launcher wrappers for macOS/Linux and Windows
+requirements.txt         Python deps for the launcher (UnityPy)
 tools/extract_story.py   Phase 1: Lua config -> data/*.json + coverage.md
 tools/extract_i18n.py    i18n packs: data/i18n/{zh,jp,en}.json
+tools/export_assets.py   developer asset exporter (bundle roots / manifest)
 tests/test_extract.py    acceptance tests (pytest or plain python3)
 data/                    generated artifacts (beats/chapters large -> gitignored)
-assets/                  Phase 2 exports (gitignored)
-web/ serve.mjs play.*    Phase 3 player
+assets/                  media extracted from the user's own copy (gitignored)
+web/ serve.mjs           viewer + Node dev server (serve.mjs)
 NOTES.md                 client-derived semantics + data quirks (with evidence)
 PROGRESS.md              milestone log with acceptance numbers
 ```
@@ -45,11 +78,14 @@ added after the JP 1.1.2 build (or an untranslated EN line) still renders.
 Regenerate with `python3 tools/extract_i18n.py` (`--report` for coverage only).
 Switch language with the selector in the topbar or the menu (Esc).
 
-## Quick start
+## Developer quick start
 
 ```sh
 python3 tools/extract_story.py     # needs the read-only TW dump (default path)
 python3 tests/test_extract.py      # 9 acceptance tests
+node tests/playthrough.mjs         # full playthrough (243 sections)
+node tests/player_dom_smoke.mjs    # DOM smoke test (24 checks)
+node web/serve.mjs                 # dev server at http://127.0.0.1:4173/
 ```
 
 See `PROGRESS.md` for current status and `NOTES.md` for the exact playback

@@ -225,3 +225,30 @@ Fixed along the way: `packs.choices` (undefined) instead of
 `packs[currentLang].choices`, so choice labels never translated; a `continue;`
 lost in the typing branch of the playthrough loop; a visible language selector
 in the topbar (with a duplicate-select binding for the in-menu one).
+
+## Cross-platform local launcher (play.py)
+
+The repo no longer needs a dev-only extraction path: end users supply their
+own game files and the launcher does the rest locally.
+
+- `play.py` (Python 3.10+, Windows/macOS/Linux):
+  - inputs: `.apk`, `.xapk` (nested APK + OBB read via seekable zip streams,
+    no 2 GB extraction), `.obb`, `.apks`, or an extracted folder of `*.bundle`
+  - reads story bundles straight from the zip and extracts only what
+    `data/assets.json` needs (2,693 files on the CN 2.1.8 APK in ~10 s;
+    resumable — existing files are skipped, `assets/missing.json` caches the
+    53 names absent from that build so later launches start instantly)
+  - serves the viewer on 127.0.0.1:4173 (next free port if taken) with the
+    same MIME/CSP/no-store mapping as web/serve.mjs, opens the browser
+  - `--extract-only`, `--force`, `--port`, `--no-open`; `--assets-dir`
+    (used by tests)
+- `play.sh` / `play.bat` wrappers; `requirements.txt` = `UnityPy>=1.25`.
+- Removed `tools/verify_and_extract.py` (old dev hack; superseded).
+- tests/test_launcher.py: 8 tests (apk/xapk/folder sources, site root/data/
+  js/CSP/traversal, missing-name cache).
+- beats.json + chapters.json are now committed (the launcher ships the
+  viewer + story data; only media is user-extracted).
+
+Verified on CN 2.1.8 APK: scene 232/236, portrait 990/990, voice 1284/1327,
+bgm 47/47, sound 127/132, chapter_icon 13/14 — identical to the Phase 2
+export gaps.
