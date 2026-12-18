@@ -138,7 +138,9 @@ jobs:
           The standalone executables are self-contained: Python and the extractor are
           bundled. They read your `.apk` / `.xapk` / `.obb` / extracted game folder,
           extract the story media next to the executable (into `assets/`), serve the
-          viewer at `http://127.0.0.1:4173/` and open your browser.
+          viewer at `http://127.0.0.1:4173/` and open your browser. If an `assets/`
+          folder is already present next to the executable, just run it with no
+          arguments.
 
           ### Highlights
 

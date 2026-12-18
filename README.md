@@ -52,6 +52,8 @@ macOS isn't in the release yet — use the Python zip there for now (`python3 pl
 Run the executable with your game file as the argument, or drag the game file
 onto it. It extracts the story media into an `assets/` folder next to the
 executable and opens the viewer — Python, UnityPy and the viewer are all bundled.
+If an `assets/` folder is already there, just run the executable with no
+arguments and it starts the viewer immediately.
 
 Build locally with `pip install pyinstaller && python tools/build_binary.py`
 (output in `dist/`).

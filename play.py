@@ -511,6 +511,19 @@ def main(argv=None) -> int:
 
     p = args.path
     if not p:
+        # If media is already extracted next to the executable, skip the game
+        # file and start the viewer directly.
+        try:
+            pending = missing_names(use_cache=not args.force)
+            have_any = any(f.is_file() for f in ASSETS.glob("*/*") if f.suffix in (".png", ".ogg"))
+        except Exception:
+            pending, have_any = None, False
+        if pending is not None and sum(len(v) for v in pending.values()) == 0 and have_any:
+            print(f"Assets already extracted in {ASSETS} — starting the viewer directly.")
+            if args.extract_only:
+                return 0
+            serve(args.port, open_browser=not args.no_open)
+            return 0
         print("Point this at your own copy of the game: an .apk / .xapk / .obb, or an extracted folder.")
         try:
             p = input("Path: ").strip().strip('"').strip("'")
