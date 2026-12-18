@@ -230,6 +230,37 @@ stageEl._emit("touchstart", { touches: [{ clientX: 200, clientY: 100 }] });
 stageEl._emit("touchend", { changedTouches: [{ clientX: 200, clientY: 100 }], target: {} });
 check("tap re-shows UI when hidden", hook.uiHidden === false);
 
+// --- section end auto-advances into the next segment ---
+{
+  const chs = globalThis.data.chapters;
+  let a = null, b = null;
+  for (const ch of Object.values(chs.chapters)) {
+    const story = (ch.section_ids || []).filter(sid =>
+      (chs.sections[String(sid)]?.chains?.story?.beat_count ?? 0) > 0);
+    for (let i = 0; i + 1 < story.length; i++) {
+      if (!a && (chs.sections[String(story[i])].chains.story.beat_count ?? 0) <= 30) {
+        a = story[i]; b = story[i + 1];
+      }
+    }
+    if (a) break;
+  }
+  hook.startSection(a);
+  const p0 = hook.player;
+  let guard = 0;
+  while (hook.player === p0 && guard++ < 3000) {
+    const p = hook.player;
+    if (p.state === "typing") p.finishLine();
+    else if (p.state === "wait") { p.stopWait(); p.advance(); }
+    else if (p.state === "choices") p.pickChoice(0);
+    else p.advance();
+  }
+  const nextFirstBeat = chs.sections[String(b)].chains.story.order[0];
+  check("finishing a section auto-advances to the next segment",
+    hook.player !== p0 && hook.player?.beat?.id === nextFirstBeat
+      && hook.progress.read?.[String(a)] === true,
+    `from ${a} to ${b} (beat ${hook.player?.beat?.id})`);
+}
+
 console.log("\n=== RESULTS ===");
 console.log(`${errors.length === 0 ? "ALL PASSED" : "FAILURES: " + errors.length}`);
 process.exit(errors.length > 0 ? 1 : 0);

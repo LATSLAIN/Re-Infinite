@@ -597,6 +597,11 @@ function initChapterCarousel() {
 }
 // ---------------------------------------------------------------- player
 const beatOf = (id) => data.beats[String(id)];
+function sectionTitle(sid) {
+  const sec = data.chapters.sections?.[String(sid)];
+  if (!sec) return "";
+  return getTranslatedSection(sec.name) ?? sec.name ?? String(sid);
+}
 function startSection(sid) {
   const sec = data.chapters.sections[sid];
   const chain = sec.chains.story;
@@ -610,6 +615,33 @@ function startExtra(group, entryId) {
   session = { kind: "extra", group, id: entryId };
   playChain(e.beats, e.beats[0]);
 }
+// Next story section in the same chapter (skips battle / story-less sections).
+function nextSectionId(sid) {
+  const sec = data.chapters.sections?.[String(sid)];
+  if (!sec) return null;
+  const ch = data.chapters.chapters?.[String(sec.chapter_id)];
+  if (!ch) return null;
+  const ids = ch.section_ids || [];
+  const i = ids.findIndex(x => String(x) === String(sid));
+  if (i < 0) return null;
+  for (let j = i + 1; j < ids.length; j++) {
+    const cand = data.chapters.sections?.[String(ids[j])];
+    if ((cand?.chains?.story?.beat_count ?? 0) > 0 && cand.chains.story.order?.length) return ids[j];
+  }
+  return null;
+}
+
+// Next entry in the same extra-stories group (intimacy / detec_interactive).
+function nextExtraId(group, id) {
+  const list = data.chapters.extra_stories?.[group] || [];
+  const i = list.findIndex(x => String(x.id) === String(id));
+  if (i < 0) return null;
+  for (let j = i + 1; j < list.length; j++) {
+    if ((list[j].beats || []).length) return list[j].id;
+  }
+  return null;
+}
+
 function playChain(chain, fromBeat) {
   show("view-player");
   const at = Math.max(0, chain.indexOf(fromBeat));
@@ -921,12 +953,29 @@ function viewAdapter() {
       el.classList.remove("hidden");
     },
     onChainEnd() {
-      if (session?.kind === "section") {
-        progress.read[String(session.id)] = true;
+      const finished = session;
+      if (finished?.kind === "section") {
+        progress.read[String(finished.id)] = true;
       }
-      progress.auto = null;          // finished — nothing to continue to
+      progress.auto = null;
       persistProgress();
       updateContinueUI();
+      // Auto-advance to the next segment: the next story section in the
+      // same chapter, or the next entry in the same extra-stories group.
+      if (finished?.kind === "section") {
+        const nsid = nextSectionId(finished.id);
+        if (nsid != null) {
+          toast(ui("nextSegment", sectionTitle(nsid)));
+          startSection(nsid);
+          return;
+        }
+      } else if (finished?.kind === "extra") {
+        const nid = nextExtraId(finished.group, finished.id);
+        if (nid != null) {
+          startExtra(finished.group, nid);
+          return;
+        }
+      }
       toast(ui("chainEnd"));
     },
   };
@@ -1213,6 +1262,7 @@ const UI = {
   sizeLarge:   { zh: "大", en: "Large", jp: "大" },
   search:      { zh: "搜尋…", en: "Search…", jp: "検索…" },
   noResults:   { zh: "沒有符合的記錄", en: "No matching entries", jp: "該当なし" },
+  nextSegment: { zh: "下一段：{0}", en: "Next: {0}", jp: "次へ：{0}" },
 };
 
 function ui(key, ...args) {
@@ -1423,4 +1473,5 @@ window.__re0story = {
   startSection, startExtra, setLanguage, playChain,
   getTranslatedLine, getTranslatedName, getTranslatedChapter, getTranslatedSection,
   applySettings, openGallery, renderBacklog, openBacklog,
+  nextSectionId, nextExtraId,
 };
