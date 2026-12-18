@@ -86,6 +86,26 @@ jobs:
           zip -qr "dist/${STAGE}.zip" "$STAGE"
           ls -lh dist/
 
+      - name: Delete previous releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="${GITHUB_REF_NAME}"
+          # Remove every older release so only this one remains.
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | while read -r old; do
+            [ -z "$old" ] && continue
+            if [ "$old" != "$TAG" ]; then
+              echo "Deleting older release: $old"
+              gh release delete "$old" --yes || true
+            fi
+          done
+          # Allow re-running the workflow for the same tag.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Replacing existing release: $TAG"
+            gh release delete "$TAG" --yes || true
+          fi
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
