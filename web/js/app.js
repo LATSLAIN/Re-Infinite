@@ -718,6 +718,35 @@ function wireBgImg(img) {
 }
 
 // DOM adapter for the engine
+// --- Voice-synced auto: wait for the current voice line instead of a fixed
+// delay, so auto mode never cuts a line off. Set when the voice element fires
+// 'ended'; consumed by autoDelay() when the text finishes typing.
+let voiceEndedThisBeat = true;
+const onVoiceEnded = () => {
+  voiceEndedThisBeat = true;
+  // Text already idle with a pending auto timer -> advance right away.
+  if (player?.auto && player.state === "idle" && player._timer) {
+    clearTimeout(player._timer);
+    player._timer = null;
+    player.advance();
+  }
+};
+
+/** Auto-advance delay for a finished line (voice-synced when a line plays). */
+function autoDelay(beat) {
+  const base = beat.isAuto ? 800 : 1500;
+  if (!beat.voice) return base;
+  const a = $("#voice-audio");
+  if (!a) return base;
+  if (!a.paused && !a.ended && Number.isFinite(a.duration) && a.duration > 0) {
+    const remain = a.duration - a.currentTime;
+    if (remain > 0) return Math.min(remain * 1000 + 250, 30000);
+  }
+  // Voice already finished while the text typed out -> move on promptly;
+  // voice never started (autoplay policy / missing file) -> fixed delay.
+  return voiceEndedThisBeat ? Math.min(base, 400) : base;
+}
+
 function viewAdapter() {
   let currentBg = null;
   let bgFadeTimer = null;
@@ -725,6 +754,7 @@ function viewAdapter() {
   return {
     _currentBeatId: null,
     _currentBeatLines: null,
+    autoDelay,
     onBeat(b) {
       // auto-clear a stuck HIDE toggle: each new beat re-shows the UI
       if (uiHidden) toggleHide();
@@ -898,6 +928,8 @@ function viewAdapter() {
       // --- Voice ---
       const voiceAudio = $("#voice-audio");
       if (b.voice) {
+        voiceEndedThisBeat = false;
+        voiceAudio.addEventListener("ended", onVoiceEnded);
         voiceAudio.src = assetUrl("voice", b.voice);
         voiceAudio.volume = settings.voice;
         voiceAudio.play().catch(() => {}); // ignore autoplay policy
@@ -1725,6 +1757,6 @@ window.__re0story = {
   applySettings, openGallery, renderBacklog, openBacklog,
   nextSectionId, nextExtraId, nextChapterFirstSection,
   openStories, renderStories, updateSlotUI, saveGame, loadGame, deleteSlot,
-  jumpToBeat, replayVoice,
+  jumpToBeat, replayVoice, autoDelay,
   get slot() { return currentSlot; },
 };

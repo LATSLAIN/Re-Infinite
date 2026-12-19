@@ -259,7 +259,11 @@ export class StoryPlayer {
       this.state = "idle";
       view.onTextDone?.(shallow);
       if (this.auto) {
-        const delay = shallow.isAuto ? 800 : 1500;
+        // The view may sync pacing to the voice line (voice-synced auto);
+        // without a hook the historical fixed delays apply.
+        const delay = view.autoDelay
+          ? view.autoDelay(shallow)
+          : (shallow.isAuto ? 800 : 1500);
         this._timer = setTimeout(() => {
           this._timer = null;
           this.advance();

@@ -326,6 +326,13 @@ if (jumpTarget != null) {
 }
 check("replayVoice exposed", typeof hook.replayVoice === "function");
 
+// --- Voice-synced auto: autoDelay hook paces by voice, falls back to fixed
+check("autoDelay fallback pacing (no voice)",
+  hook.autoDelay({ isAuto: false }) === 1500 && hook.autoDelay({ isAuto: true }) === 800,
+  JSON.stringify([hook.autoDelay({ isAuto: false }), hook.autoDelay({ isAuto: true })]));
+check("autoDelay exposed to engine view",
+  typeof hook.autoDelay === "function");
+
 // --- Side Story titles follow the active language (official JP / hand EN) ---
 const storyText = () => (document.querySelector("#stories-list")?.children || []).map(sec =>
   [(sec.children?.[0]?.textContent || ""),
