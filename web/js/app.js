@@ -999,6 +999,8 @@ function viewAdapter() {
     onLineStart() { $("#dialogue").textContent = ""; },
     onTextProgress(part) { $("#dialogue").textContent = part; },
     onLineDone(text, last) {
+      const sr = $("#sr-announce");
+      if (sr) sr.textContent = text;   // screen readers hear each finished line
       if (!last) return;
       const box = $("#dialogue");
       box.innerHTML = "";

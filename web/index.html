@@ -126,6 +126,7 @@
       </div>
       
       <div id="wait-indicator" class="hidden">…</div>
+      <div id="sr-announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
       
       <div id="media-tags">
         <span id="tag-voice" class="hidden">♪ <i></i></span>
@@ -146,7 +147,7 @@
     </div>
   </section>
 
-  <div id="backlog" class="overlay hidden">
+  <div id="backlog" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="panel">
       <header>
         <h2 data-i18n="backlog"> Backlog</h2>
@@ -157,7 +158,7 @@
     </div>
   </div>
 
-  <div id="menu" class="overlay hidden">
+  <div id="menu" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="panel">
       <header><h2 data-i18n="menu">Menu</h2><button data-close-menu>✕</button></header>
       <div class="menu-rows">
@@ -200,7 +201,7 @@
     </div>
   </div>
 
-  <div id="settings" class="overlay hidden">
+  <div id="settings" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="panel settings-panel">
       <header><h2 data-i18n="settings">Settings</h2><button data-close-settings>✕</button></header>
       <div class="menu-rows settings-rows">
@@ -223,7 +224,7 @@
     </div>
   </div>
 
-  <div id="help" class="overlay hidden">
+  <div id="help" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="panel">
       <header><h2 data-i18n="helpTitle">Controls</h2><button data-close-help>✕</button></header>
       <div id="help-body" class="help-body" data-i18n="helpBody"></div>
@@ -231,7 +232,7 @@
     </div>
   </div>
 
-  <div id="lightbox" class="overlay hidden">
+  <div id="lightbox" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="lightbox-inner">
       <button id="lightbox-close" class="lightbox-btn close" aria-label="Close">✕</button>
       <button id="lightbox-prev" class="lightbox-btn prev" aria-label="Previous">‹</button>
@@ -247,6 +248,6 @@
   <audio id="music-audio" loop preload="auto"></audio>
 
 </div>
-<script type="module" src="/js/app.js?v=13"></script>
+<script type="module" src="/js/app.js?v=14"></script>
 </body>
 </html>

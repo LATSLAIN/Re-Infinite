@@ -6,6 +6,7 @@
 
 // Setup DOM + localStorage FIRST (before app import)
 import "./setup-dom.mjs";
+import { readFileSync } from "node:fs";
 
 // Now import the actual app
 import "../web/js/app.js";
@@ -359,6 +360,16 @@ hook.applyBackup({ app: "re-infinite-backup", version: 1,
   settings: bk.settings, progress: bk.progress, saves: bk.saves });
 check("backup restore returns settings",
   hook.settings.textSize === origTextSize, hook.settings.textSize);
+
+// --- accessibility --------------------------------------------------------
+check("screen reader live region announces finished lines",
+  (document.querySelector("#sr-announce")?.textContent || "").length > 0,
+  JSON.stringify((document.querySelector("#sr-announce")?.textContent || "").slice(0, 40)));
+const htmlSrc = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+const dialogOverlays = (htmlSrc.match(/class="overlay hidden" role="dialog" aria-modal="true"/g) || []).length;
+check("overlays expose role=dialog (markup)",
+  dialogOverlays >= 5 && htmlSrc.includes('id="sr-announce"'),
+  `${dialogOverlays} dialogs, sr-announce: ${htmlSrc.includes('id="sr-announce"')}`);
 
 // --- Side Story titles follow the active language (official JP / hand EN) ---
 const storyText = () => (document.querySelector("#stories-list")?.children || []).map(sec =>
