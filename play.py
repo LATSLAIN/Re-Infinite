@@ -610,6 +610,18 @@ def describe(sources: list[Source]) -> str:
     return f"{names}: {total} story bundle entries"
 
 
+def startup_mode(pending: dict | None, have_any: bool, extract_only: bool = False) -> str:
+    """What a no-path launch should do: 'serve' the viewer or 'prompt' for a
+    game file. Any extracted media means the viewer can run — a few pending
+    assets (e.g. a kind added by an update) render with placeholders instead
+    of blocking the launch."""
+    if pending is None or not have_any:
+        return "prompt"
+    if extract_only and sum(len(v) for v in pending.values()) > 0:
+        return "prompt"          # extraction needs a path
+    return "serve"
+
+
 def main(argv=None) -> int:
     global ASSETS
     try:
@@ -637,8 +649,14 @@ def main(argv=None) -> int:
             have_any = any(f.is_file() for f in ASSETS.glob("*/*") if f.suffix in (".png", ".ogg"))
         except Exception:
             pending, have_any = None, False
-        if pending is not None and sum(len(v) for v in pending.values()) == 0 and have_any:
-            print(f"Assets already extracted in {ASSETS} — starting the viewer directly.")
+        if startup_mode(pending, have_any, args.extract_only) == "serve":
+            n_pending = sum(len(v) for v in pending.values())
+            if n_pending:
+                print(f"Starting the viewer — {n_pending} assets not yet extracted "
+                      "(missing media renders with placeholders; point the launcher at "
+                      "your game file any time to add them).")
+            else:
+                print(f"Assets already extracted in {ASSETS} — starting the viewer directly.")
             if args.extract_only:
                 return 0
             serve(args.port, open_browser=not args.no_open)

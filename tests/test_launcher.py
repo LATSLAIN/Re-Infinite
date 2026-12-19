@@ -177,6 +177,19 @@ class TestBuildVerify(unittest.TestCase):
                 play.ASSETS = orig
 
 
+    def test_startup_mode(self):
+        # no media at all -> must ask for a game file
+        self.assertEqual(play.startup_mode({}, False), "prompt")
+        self.assertEqual(play.startup_mode(None, False), "prompt")
+        self.assertEqual(play.startup_mode(None, True), "prompt")
+        # media present -> serve, even with pending assets (update case)
+        self.assertEqual(play.startup_mode({}, True), "serve")
+        self.assertEqual(play.startup_mode({"section_icon": {"a"}}, True), "serve")
+        # --extract-only with work left still needs a path
+        self.assertEqual(play.startup_mode({"section_icon": {"a"}}, True, True), "prompt")
+        self.assertEqual(play.startup_mode({}, True, True), "serve")
+
+
 class TestSite(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
