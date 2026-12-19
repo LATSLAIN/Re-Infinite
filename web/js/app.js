@@ -38,7 +38,10 @@ let currentLang = localStorage.getItem("re0-story/lang") || "zh";  // "zh" | "en
 // ---------------------------------------------------------------- settings & progress
 const SETTINGS_KEY = "re0-story/settings";
 const PROGRESS_KEY = "re0-story/progress";
-const SETTINGS_DEFAULTS = { bgm: 0.7, voice: 1, sfx: 0.8, textSize: "medium", autoAdvance: true };
+const SETTINGS_DEFAULTS = {
+  bgm: 0.7, voice: 1, sfx: 0.8, textSize: "medium", autoAdvance: true,
+  storiesSort: "default", musicShuffle: false, musicRepeat: "off",
+};
 const TEXT_SIZES = { small: "16px", medium: "19px", large: "23px" };
 
 function loadStored(key, fallback) {
@@ -74,6 +77,9 @@ function applySettings() {
   if (ts) ts.value = settings.textSize;
   const aa = $("#setting-auto-advance");
   if (aa) aa.checked = settings.autoAdvance !== false;
+  const ss = $("#stories-sort");
+  if (ss) ss.value = settings.storiesSort || "default";
+  updateMusicControls();
 }
 
 // ---------------------------------------------------------------- progress / autosave
@@ -194,18 +200,20 @@ function getTranslatedLine(beatId, _lineIdx, originalText) {
 async function boot() {
   try {
     console.log("[boot] loading data...");
-    const [beats, chapters, assets, version] = await Promise.all([
+    const [beats, chapters, assets, version, cgs, missing] = await Promise.all([
       store.json("data/beats.json"),
       store.json("data/chapters.json"),
       store.json("data/assets.json"),
       store.json("data/version.json").catch(() => null),
+      store.json("data/cgs.json").catch(() => null),
+      fetch("assets/missing.json").then(r => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     if (version?.version) {
       const tag = $("#version-tag");
       if (tag) tag.textContent = `v${version.version}`;
     }
     console.log("[boot] data loaded:", { beats: Object.keys(beats).length, chapters: Object.keys(chapters.chapters || {}).length });
-    data = { beats, chapters, assets };
+    data = { beats, chapters, assets, cgs, missing };
     console.log("[boot] loading language packs...");
     await loadPack("zh");                                  // source of truth
     if (currentLang !== "zh") await loadPack(currentLang);
@@ -284,6 +292,8 @@ async function boot() {
     if (save?.session && !linkSection) toast(ui("saveFound", save.session.id));
     window.__bootDone = true;
     probeLocalAssets();
+    startStatsTicker();
+    maybeShowWhatsNew(version);
     try {
       if (typeof navigator !== "undefined" && "serviceWorker" in navigator
           && typeof location !== "undefined" && /^https?:$/.test(location.protocol)) {
@@ -785,6 +795,11 @@ function viewAdapter() {
     _currentBeatLines: null,
     autoDelay,
     onBeat(b) {
+      // chain progress bar (position within the running chain)
+      const cf = $("#chain-progress-fill");
+      if (cf && player) {
+        cf.style.width = `${Math.min(100, Math.round(((player.idx + 1) / Math.max(1, player.chain.length)) * 100))}%`;
+      }
       // auto-clear a stuck HIDE toggle: each new beat re-shows the UI
       if (uiHidden) toggleHide();
       // --- Background with crossfade ---
@@ -1022,6 +1037,7 @@ function viewAdapter() {
     onLineStart() { $("#dialogue").textContent = ""; },
     onTextProgress(part) { $("#dialogue").textContent = part; },
     onLineDone(text, last) {
+      pendingLines += 1;
       const sr = $("#sr-announce");
       if (sr) sr.textContent = text;   // screen readers hear each finished line
       if (!last) return;
@@ -1185,14 +1201,63 @@ function storyGroupTitle(g) {
   return g.group === "detec_interactive" ? ui("cases") : g.group;
 }
 function episodeTitle(g, e, i) {
+  if (e.title) return getTranslatedSection(e.title) || e.title;
   if (e.name) return getTranslatedSection(e.name) || e.name;
   return g.group === "detec_interactive" ? ui("caseN", i + 1) : ui("episodeN", i + 1);
+}
+// --- favorites + view modes (default / unread-first / A-Z / favorites) ----
+function isFav(e) { return !!progress.favorites?.[String(e.id)]; }
+function toggleFav(e) {
+  progress.favorites = progress.favorites || {};
+  const k = String(e.id);
+  if (progress.favorites[k]) delete progress.favorites[k];
+  else progress.favorites[k] = true;
+  persistProgress();
+}
+function storyArt(e) {
+  if (e.icon) {
+    return `<img class="story-icon" src="${assetUrl("section_icon", e.icon)}" alt="" loading="lazy" onerror="this.remove()">`;
+  }
+  // icon-less episodes (gift stories / detective cases): first-beat scene
+  const bid = e.beats?.[0];
+  const scene = bid != null ? data.beats?.[String(bid)]?.scene : null;
+  if (scene && data.assets?.scene?.[scene]) {
+    return `<img class="story-icon scene" src="${assetUrl("scene", scene)}" alt="" loading="lazy" onerror="this.remove()">`;
+  }
+  return "";
+}
+function synopsisFor(e) {
+  const bid = e.beats?.[0];
+  if (currentLang === "zh") {
+    if (e.story_id_des) return e.story_id_des;
+    const b = bid != null ? data.beats?.[String(bid)] : null;
+    const line = Array.isArray(b?.content)
+      ? b.content.find(x => typeof x === "string" && x.trim()) : null;
+    return line || "";
+  }
+  // teaser: the episode's first line in the ACTIVE language only — pack
+  // lines never fall back, so an untranslated line shows no synopsis
+  // instead of leaking Chinese/other text into en/jp views
+  const t = packs[currentLang]?.lines?.[bid];
+  return typeof t === "string" && t.trim() ? t : "";
 }
 function renderStories() {
   const wrap = $("#stories-list");
   if (!wrap) return;
   wrap.innerHTML = "";
+  const mode = settings.storiesSort || "default";
   for (const g of sideStoryGroups()) {
+    let items = g.entries.map((e, i) => ({ e, i }));
+    if (mode === "unread") {
+      items = items.filter(x => !progress.read?.[String(x.e.id)])
+        .concat(items.filter(x => progress.read?.[String(x.e.id)]));
+    } else if (mode === "az") {
+      items.sort((a, b) => episodeTitle(g, a.e, a.i)
+        .localeCompare(episodeTitle(g, b.e, b.i)));
+    } else if (mode === "fav") {
+      items = items.filter(x => isFav(x.e));
+      if (!items.length) continue;             // hide empty favorite groups
+    }
     const sec = document.createElement("section");
     sec.className = "story-group";
     const head = document.createElement("h2");
@@ -1202,22 +1267,43 @@ function renderStories() {
     sec.appendChild(head);
     const grid = document.createElement("div");
     grid.className = "story-grid";
-    g.entries.forEach((e, i) => {
+    for (const { e, i } of items) {
       const b = document.createElement("button");
       const isRead = !!progress.read?.[String(e.id)];
       b.className = "story-card" + (isRead ? " read" : "");
       b.dataset.id = String(e.id);
-      const icon = e.icon
-        ? `<img class="story-icon" src="${assetUrl("section_icon", e.icon)}" alt="" loading="lazy" onerror="this.remove()">`
-        : "";
-      b.innerHTML = icon +
+      const syn = synopsisFor(e);
+      b.innerHTML = storyArt(e) +
         `<span class="story-name">${isRead ? "✓ " : ""}${esc(episodeTitle(g, e, i))}</span>` +
-        `<small class="story-meta">${esc(ui("beatsN", e.beat_count ?? e.beats?.length ?? 0))}</small>`;
+        `<small class="story-meta">${esc(ui("beatsN", e.beat_count ?? e.beats?.length ?? 0))}</small>` +
+        (syn ? `<span class="story-syn">${esc(syn)}</span>` : "") +
+        `<span class="story-tools">` +
+        (syn ? `<span class="story-tool info" role="button" tabindex="0" title="${esc(ui("synToggle"))}">ℹ</span>` : "") +
+        `<span class="story-tool fav${isFav(e) ? " on" : ""}" role="button" tabindex="0" title="${esc(ui("favToggle"))}">★</span>` +
+        `</span>`;
       b.onclick = () => startExtra(g.group, e.id);
+      const infoBtn = b.querySelector(".story-tool.info");
+      if (infoBtn) infoBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        b.classList.toggle("show-syn");
+      };
+      const favBtn = b.querySelector(".story-tool.fav");
+      if (favBtn) favBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        toggleFav(e);
+        if (mode === "fav") renderStories();
+        else favBtn.classList.toggle("on", isFav(e));
+      };
       grid.appendChild(b);
-    });
+    }
     sec.appendChild(grid);
     wrap.appendChild(sec);
+  }
+  if (!wrap.children.length) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = ui("noFavorites");
+    wrap.appendChild(p);
   }
 }
 function openStories() { renderStories(); show("view-stories"); }
@@ -1227,21 +1313,78 @@ function cgNames() {
   return Object.keys(data?.assets?.scene || {}).filter(n => n.startsWith("icon_cg_")).sort();
 }
 let lightboxIdx = 0;
+function cgMeta(name) { return data?.cgs?.[name] || null; }
+function cgTitle(name) {
+  const m = cgMeta(name);
+  if (m?.title) return resolveI18n("cgs", m.title) || m.title;
+  const num = /^icon_cg_(\d+)$/.exec(name);
+  return num ? `CG #${num[1]}` : name;
+}
+function cgPosLabel(pos) {
+  return pos ? (resolveI18n("cg_pos", pos) || pos) : "";
+}
+let cgFilter = "all";
+function cgFilterChips() {
+  const set = new Set();
+  for (const m of Object.values(data?.cgs || {})) {
+    if (!m.pos) continue;
+    set.add(/^\d/.test(m.pos) ? m.pos.split("-")[0] : m.pos);
+  }
+  return [...set].sort((a, b) => {
+    const na = /^\d+$/.test(a), nb = /^\d+$/.test(b);
+    if (na && nb) return Number(a) - Number(b);
+    if (na !== nb) return na ? -1 : 1;
+    return a.localeCompare(b);
+  });
+}
+function cgMatchesFilter(name) {
+  if (cgFilter === "all") return true;
+  const pos = cgMeta(name)?.pos || "";
+  return /^\d+$/.test(cgFilter) ? pos.startsWith(cgFilter + "-") : pos === cgFilter;
+}
+function renderCgChips() {
+  const bar = $("#cg-filter");
+  if (!bar) return;
+  bar.innerHTML = "";
+  const mk = (value, label) => {
+    const c = document.createElement("button");
+    c.className = "cg-chip" + (cgFilter === value ? " on" : "");
+    c.textContent = label;
+    c.onclick = () => { cgFilter = value; renderCgGallery(); };
+    bar.appendChild(c);
+  };
+  mk("all", ui("filterAll"));
+  for (const chip of cgFilterChips()) {
+    mk(chip, /^\d+$/.test(chip) ? chip : cgPosLabel(chip));
+  }
+}
 function renderCgGallery() {
   const grid = $("#cg-grid");
   if (!grid) return;
+  renderCgChips();
   grid.innerHTML = "";
   for (const name of cgNames()) {
+    if (!cgMatchesFilter(name)) continue;
+    const meta = cgMeta(name);
+    const pos = meta?.pos ? `<small class="cg-pos">${esc(cgPosLabel(meta.pos))}</small>` : "";
     const b = document.createElement("button");
     b.className = "cg-card";
     b.dataset.name = name;
     b.innerHTML = `<div class="cg-thumb" style="background-image:url(${assetUrl("scene", name)})"></div>` +
-      `<span class="cg-label">${esc(cgLabel(name))}</span>`;
+      `<span class="cg-label">${esc(cgTitle(name))}${pos}</span>`;
     b.onclick = () => openLightbox(name);
     grid.appendChild(b);
   }
 }
-function cgLabel(name) {
+function cgCaptionHtml(name) {
+  const meta = cgMeta(name);
+  if (!meta) return esc(cgLabelFallback(name));
+  const title = esc(resolveI18n("cgs", meta.title) || meta.title || cgLabelFallback(name));
+  const pos = meta.pos ? `<small class="cg-caption-pos">${esc(cgPosLabel(meta.pos))}</small> ` : "";
+  const desc = meta.desc ? `<div class="cg-caption-desc">${esc(resolveI18n("cg_descs", meta.desc) || meta.desc)}</div>` : "";
+  return `${pos}<b>${title}</b>${desc}`;
+}
+function cgLabelFallback(name) {
   const m = /^icon_cg_(\d+)$/.exec(name);
   return m ? `CG #${m[1]}` : name;
 }
@@ -1250,7 +1393,7 @@ function openLightbox(name) {
   if (!names.length) return;
   lightboxIdx = Math.max(0, names.indexOf(name));
   $("#lightbox-img").src = assetUrl("scene", names[lightboxIdx]);
-  $("#lightbox-caption").textContent = cgLabel(names[lightboxIdx]);
+  $("#lightbox-caption").innerHTML = cgCaptionHtml(names[lightboxIdx]);
   $("#lightbox").classList.remove("hidden");
 }
 function stepLightbox(dir) {
@@ -1262,10 +1405,14 @@ function stepLightbox(dir) {
 function closeLightbox() { $("#lightbox")?.classList.add("hidden"); }
 
 let currentTrack = null;
-function renderMusicList() {
+function musicListNames() {
+  return Object.keys(data?.assets?.bgm || {}).sort();
+}
+function renderMusicList(filter = "") {
   const list = $("#music-list");
   if (!list) return;
-  const names = Object.keys(data?.assets?.bgm || {}).sort();
+  const q = String(filter || "").trim().toLowerCase();
+  const names = musicListNames().filter(n => !q || n.toLowerCase().includes(q));
   list.innerHTML = "";
   for (const name of names) {
     const row = document.createElement("button");
@@ -1275,6 +1422,28 @@ function renderMusicList() {
     row.onclick = () => toggleMusic(name);
     list.appendChild(row);
   }
+}
+function updateMusicControls() {
+  const sh = $("#music-shuffle");
+  if (sh) sh.classList.toggle("on", !!settings.musicShuffle);
+  const st = settings.musicRepeat || "off";
+  const rs = $("#music-repeat-state");
+  if (rs) rs.textContent = ui({ off: "repeatOff", all: "repeatAll", one: "repeatOne" }[st] || "repeatOff");
+  const rb = $("#music-repeat");
+  if (rb) rb.classList.toggle("on", st !== "off");
+}
+function playNextTrack() {
+  const names = musicListNames();
+  if (!names.length || !currentTrack) return;
+  if (settings.musicShuffle) {
+    toggleMusic(names[Math.floor(Math.random() * names.length)]);
+    return;
+  }
+  const i = names.indexOf(currentTrack);
+  const next = names[i + 1];
+  if (next) toggleMusic(next);
+  else if (settings.musicRepeat === "all") toggleMusic(names[0]);
+  else stopMusic();
 }
 function updateMusicHighlight() {
   for (const r of document.querySelectorAll(".music-row"))
@@ -1346,6 +1515,14 @@ function renderBacklog(filter = "") {
     const name = document.createElement("b");
     name.textContent = getTranslatedName(e.name) ?? ui("narration");
     div.appendChild(name);
+    if (data?.beats?.[String(e.id)]?.voice) {
+      const vb = document.createElement("span");
+      vb.className = "entry-voice";
+      vb.textContent = "♪";
+      vb.title = ui("replayLine");
+      vb.onclick = (ev) => { ev.stopPropagation(); playVoiceOf(e.id); };
+      div.appendChild(vb);
+    }
     for (let li = 0; li < e.lines.length; li++) {
       const lineDiv = document.createElement("div");
       lineDiv.textContent = getTranslatedLine(e.id, li, e.lines[li]);
@@ -1389,7 +1566,9 @@ function ensureLocIndex() {
   return locIndex;
 }
 
-/** Search every beat's lines in the active language (content is hydrated). */
+/** Search every beat's lines in the active language, then any pack
+  (content is hydrated; packs let you find a line by its EN text while
+  reading in ZH). */
 function globalSearch(q, limit = 50) {
   const query = String(q || "").trim().toLowerCase();
   if (query.length < 2 || !data?.beats) return [];
@@ -1398,13 +1577,22 @@ function globalSearch(q, limit = 50) {
   for (const [key, beat] of Object.entries(data.beats)) {
     if (out.length >= limit) break;
     if (!Array.isArray(beat.content)) continue;          // numeric wait beat
-    const hit = beat.content.findIndex(
+    let text = beat.content.find(
       l => typeof l === "string" && l.toLowerCase().includes(query));
-    if (hit < 0) continue;
+    if (!text) {
+      for (const l of LANG_FALLBACK) {                  // cross-language pass
+        const t = packs[l]?.lines?.[key];
+        if (typeof t === "string" && t.toLowerCase().includes(query)) {
+          text = t;
+          break;
+        }
+      }
+    }
+    if (!text) continue;
     const bid = Number(key);
     const loc = idx.get(bid);
     if (!loc) continue;
-    out.push({ beatId: bid, lineIdx: hit, text: beat.content[hit], loc });
+    out.push({ beatId: bid, lineIdx: -1, text, loc });
   }
   return out;
 }
@@ -1500,14 +1688,7 @@ function jumpToBeat(id) {
   $("#backlog")?.classList.add("hidden");
 }
 function replayVoice() {
-  if (!player) return;
-  const v = player.beat?.voice;
-  if (!v) return;
-  const a = $("#voice-audio");
-  if (!a) return;
-  a.src = assetUrl("voice", v);
-  a.volume = settings.voice;
-  a.play().catch(() => {});
+  if (player?.beat?.id != null) playVoiceOf(player.beat.id);
 }
 function toast(msg) {
   const t = $("#toast");
@@ -1626,6 +1807,23 @@ const UI = {
   byoPick:     { zh: "選擇 assets 資料夾…", en: "Choose assets folder…", jp: "assets フォルダを選択…" },
   byoLoaded:   { zh: "已載入素材", en: "files loaded", jp: "ファイルを読み込みました" },
   byoReady:    { zh: "素材已載入，可以開始閱讀", en: "Assets loaded — enjoy the story", jp: "素材を読み込みました" },
+  synToggle:   { zh: "顯示簡介", en: "Show synopsis", jp: "あらすじを表示" },
+  favToggle:   { zh: "收藏", en: "Favorite", jp: "お気に入り" },
+  noFavorites: { zh: "還沒有收藏的章節", en: "No favorites yet", jp: "お気に入りはまだありません" },
+  filterAll:   { zh: "全部", en: "All", jp: "すべて" },
+  replayLine:  { zh: "重播這句語音", en: "Replay this line", jp: "このセリフを再生" },
+  statsLine:   { zh: "{0} 行 · {1} 分鐘 · {2}% 完成", en: "{0} lines · {1} min · {2}% complete", jp: "{0} 行 · {1} 分 · {2}% 完了" },
+  mediaLine:   { zh: "素材 {0}/{1}", en: "Media {0}/{1}", jp: "メディア {0}/{1}" },
+  mediaUnavailable: { zh: "{0} 個在已知版本中不存在", en: "{0} unavailable in any known build", jp: "{0} 件は既知のどの版にもありません" },
+  sortDefault: { zh: "預設順序", en: "Default order", jp: "標準順" },
+  sortUnread:  { zh: "未讀優先", en: "Unread first", jp: "未読優先" },
+  sortAZ:      { zh: "A–Z", en: "A–Z", jp: "A–Z" },
+  sortFav:     { zh: "★ 收藏", en: "★ Favorites", jp: "★ お気に入り" },
+  whatsNew:    { zh: "更新內容", en: "What's new", jp: "更新情報" },
+  musicShuffle:{ zh: "隨機", en: "Shuffle", jp: "シャッフル" },
+  repeatOff:   { zh: "關", en: "Off", jp: "オフ" },
+  repeatAll:   { zh: "全部", en: "All", jp: "すべて" },
+  repeatOne:   { zh: "單曲", en: "One", jp: "1曲" },
   deleteSave:  { zh: "刪除此欄位", en: "Delete slot", jp: "スロットを削除" },
   slotEmpty:   { zh: "(空)", en: "(empty)", jp: "（空）" },
   exported:    { zh: "已匯出存檔", en: "Save exported", jp: "セーブを書き出しました" },
@@ -1796,6 +1994,84 @@ async function importBackupFile(file) {
     toast(ui("loaded"));
   } catch { toast(ui("badSave")); }
 }
+
+// --- reading stats + media completeness (Settings panel) -------------------
+let pendingLines = 0;
+function startStatsTicker() {
+  if (startStatsTicker._t) return;
+  startStatsTicker._t = setInterval(() => {
+    if (!player || document.hidden) return;
+    const st = (progress.stats = progress.stats || { sec: 0, lines: 0 });
+    st.sec += 10;
+    if (pendingLines) { st.lines += pendingLines; pendingLines = 0; }
+    persistProgress();
+    updateStatsLine();
+  }, 10000);
+}
+function overallCompletion() {
+  const secs = Object.entries(data?.chapters?.sections || {})
+    .filter(([, s]) => (s.chains?.story?.beat_count ?? 0) > 0);
+  if (!secs.length) return 0;
+  const read = secs.filter(([sid]) => progress.read?.[String(sid)]).length;
+  return Math.round((read / secs.length) * 100);
+}
+function updateStatsLine() {
+  const el = $("#stats-line");
+  if (!el) return;
+  const st = progress.stats || {};
+  el.textContent = ui("statsLine", st.lines || 0,
+    Math.round((st.sec || 0) / 60), overallCompletion());
+}
+function updateMediaLine() {
+  const el = $("#media-line");
+  if (!el) return;
+  const total = Object.values(data?.assets || {})
+    .reduce((n, k) => n + (k && typeof k === "object" ? Object.keys(k).length : 0), 0);
+  if (!total) { el.textContent = ""; return; }
+  const missingMap = data?.missing;
+  if (missingMap && typeof missingMap === "object") {
+    const miss = Object.values(missingMap)
+      .reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0);
+    el.textContent = ui("mediaLine", total - miss, total)
+      + (miss ? ` · ${ui("mediaUnavailable", miss)}` : "");
+  } else {
+    el.textContent = ui("mediaLine", byoFiles.size, total);
+  }
+}
+
+// --- what's new: version.json notes, shown once per version ---------------
+function maybeShowWhatsNew(version) {
+  if (!version?.version || !Array.isArray(version.notes) || !version.notes.length) return;
+  let seen = null;
+  try { seen = localStorage.getItem("re0-story/seen-version"); } catch {}
+  if (seen === version.version) return;
+  try { localStorage.setItem("re0-story/seen-version", version.version); } catch {}
+  const list = $("#whatsnew-notes");
+  if (!list) return;
+  list.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "whatsnew-ver";
+  head.textContent = `v${version.version}${version.date ? " · " + version.date : ""}`;
+  list.appendChild(head);
+  for (const note of version.notes) {
+    const li = document.createElement("li");
+    li.textContent = note;
+    list.appendChild(li);
+  }
+  $("#whatsnew")?.classList.remove("hidden");
+}
+
+// --- voice helper: play any beat's voice line (backlog ♪, replay) ---------
+function playVoiceOf(beatId) {
+  const b = data?.beats?.[String(beatId)];
+  if (!b?.voice) return false;
+  const a = $("#voice-audio");
+  if (!a) return false;
+  a.src = assetUrl("voice", b.voice);
+  a.volume = settings.voice;
+  a.play().catch(() => {});
+  return true;
+}
 // ---------------------------------------------------------------- wiring
 $("#btn-auto").onclick = () => { if (player) { player.auto = !player.auto; updateAutoSkipButtons(); } };
 $("#btn-skip").onclick = () => { if (player) { player.skip = !player.skip; updateAutoSkipButtons(); } };
@@ -1892,6 +2168,33 @@ if (byoInput) byoInput.onchange = (e) => {
     toast(ui("byoReady"));
   }
 };
+// side-stories view mode (default / unread-first / A-Z / favorites)
+const storiesSort = $("#stories-sort");
+if (storiesSort) storiesSort.onchange = (e) => {
+  settings.storiesSort = e.target.value || "default";
+  persistSettings();
+  renderStories();
+};
+// jukebox: search, shuffle, repeat + auto-advance on track end
+const musicSearch = $("#music-search");
+if (musicSearch) musicSearch.oninput = (e) => renderMusicList(e.target?.value || "");
+$("#music-shuffle").onclick = () => {
+  settings.musicShuffle = !settings.musicShuffle;
+  persistSettings();
+  updateMusicControls();
+};
+$("#music-repeat").onclick = () => {
+  const order = ["off", "all", "one"];
+  settings.musicRepeat = order[(order.indexOf(settings.musicRepeat || "off") + 1) % 3];
+  persistSettings();
+  updateMusicControls();
+};
+const musicAudio = $("#music-audio");
+if (musicAudio && !musicAudio._endedWired) {
+  musicAudio._endedWired = true;
+  musicAudio.addEventListener("ended", playNextTrack);
+}
+$("[data-close-whatsnew]").onclick = () => $("#whatsnew").classList.add("hidden");
 $("[data-close-menu]").onclick = () => $("#menu").classList.add("hidden");
 $("#speed-select").onchange = (e) => {
   if (!player) return;
@@ -1905,7 +2208,12 @@ for (const id of ["#lang-select", "#lang-select-menu"]) {
 }
 
 // ---- settings (volumes + text size)
-function openSettings() { applySettings(); $("#settings").classList.remove("hidden"); }
+function openSettings() {
+  applySettings();
+  updateStatsLine();
+  updateMediaLine();
+  $("#settings").classList.remove("hidden");
+}
 $("#btn-settings").onclick = openSettings;
 $("#menu-settings").onclick = () => { $("#menu").classList.add("hidden"); openSettings(); };
 $("[data-close-settings]").onclick = () => $("#settings").classList.add("hidden");
@@ -2001,6 +2309,7 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keydown", (e) => {
   const tn = e.target?.tagName;
   if (tn === "INPUT" || tn === "TEXTAREA" || tn === "SELECT") return;
+  if (e.key === "/") { e.preventDefault(); openSearch(); return; }
   if (e.key === "?") { $("#help")?.classList.toggle("hidden"); e.preventDefault(); return; }
   if (e.key === "Escape") {
     for (const id of ["lightbox", "help", "settings"]) {
@@ -2028,6 +2337,9 @@ window.__re0story = {
   openStories, renderStories, updateSlotUI, saveGame, loadGame, deleteSlot,
   openSearch, globalSearch, jumpToLocation, locationLabel,
   assetUrl, registerByo,
+  cgTitle, toggleFav, isFav, overallCompletion,
+  updateStatsLine, updateMediaLine, playVoiceOf, playNextTrack,
+  updateMusicControls, renderMusicList,
   jumpToBeat, replayVoice, autoDelay,
   buildBackup, applyBackup, exportBackup, importBackupFile,
   get slot() { return currentSlot; },

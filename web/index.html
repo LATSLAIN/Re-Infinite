@@ -78,9 +78,15 @@
       </div>
     </header>
     <div id="gallery-cg" class="gallery-pane">
+      <div id="cg-filter" class="cg-filter"></div>
       <div id="cg-grid" class="cg-grid"></div>
     </div>
     <div id="gallery-music" class="gallery-pane hidden">
+      <div class="music-controls">
+        <input id="music-search" class="backlog-search" type="search" placeholder="Search…" aria-label="Search">
+        <button id="music-shuffle" class="topbar-btn" data-i18n="musicShuffle">Shuffle</button>
+        <button id="music-repeat" class="topbar-btn">↻ <span id="music-repeat-state"></span></button>
+      </div>
       <div id="music-list" class="music-list"></div>
     </div>
   </section>
@@ -90,6 +96,12 @@
     <header class="topbar">
       <button id="stories-back" class="back" data-i18n="back">← 章節</button>
       <h1 data-i18n="sideStories">Side Stories</h1>
+      <select id="stories-sort" class="lang-select" aria-label="Sort">
+        <option value="default" data-i18n="sortDefault">Default order</option>
+        <option value="unread" data-i18n="sortUnread">Unread first</option>
+        <option value="az" data-i18n="sortAZ">A–Z</option>
+        <option value="fav" data-i18n="sortFav">★ Favorites</option>
+      </select>
     </header>
     <div id="stories-list" class="stories-list"></div>
   </section>
@@ -145,6 +157,7 @@
       <button id="btn-save" title="save" data-i18n="save">SAVE</button>
       <button id="btn-load" title="load" data-i18n="load">LOAD</button>
       <small id="beat-label"></small>
+      <div id="chain-progress" aria-hidden="true"><div id="chain-progress-fill"></div></div>
     </div>
   </section>
 
@@ -174,6 +187,13 @@
       <button id="byo-pick" data-i18n="byoPick">Choose assets folder…</button>
       <input id="byo-input" type="file" webkitdirectory multiple class="hidden">
       <p id="byo-status" class="hint"></p>
+    </div>
+  </div>
+
+  <div id="whatsnew" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="panel search-panel">
+      <header><h2 data-i18n="whatsNew">What's new</h2><button data-close-whatsnew>✕</button></header>
+      <div id="whatsnew-notes" class="whatsnew-notes"></div>
     </div>
   </div>
 
@@ -239,6 +259,8 @@
         </label>
         <label class="check-row"><span data-i18n="autoAdvance">Auto-advance to next segment</span>
           <input id="setting-auto-advance" type="checkbox" checked></label>
+        <p id="stats-line" class="slot-info"></p>
+        <p id="media-line" class="slot-info"></p>
       </div>
     </div>
   </div>
@@ -267,6 +289,6 @@
   <audio id="music-audio" loop preload="auto"></audio>
 
 </div>
-<script type="module" src="js/app.js?v=16"></script>
+<script type="module" src="js/app.js?v=17"></script>
 </body>
 </html>

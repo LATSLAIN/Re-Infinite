@@ -405,6 +405,47 @@ check("BYO picker + relative refs in markup",
     && htmlSrc.includes('href="styles.css"')
     && htmlSrc.includes('src="js/app.js'));
 
+// --- gallery titles, stats, favorites, jukebox, what's-new ----------------
+await setLang("en");
+check("CG gallery titles translate",
+  hook.cgTitle("icon_cg_1002") === "First Encounter"
+    && hook.cgTitle("icon_cg_1042") === "Say, Do You Like Flowers?",
+  hook.cgTitle("icon_cg_1002"));
+check("gallery + jukebox + sort markup",
+  htmlSrc.includes('id="cg-filter"') && htmlSrc.includes('id="music-shuffle"')
+    && htmlSrc.includes('id="music-repeat"') && htmlSrc.includes('id="music-search"')
+    && htmlSrc.includes('id="stories-sort"') && htmlSrc.includes('id="chain-progress"'));
+const crossHits = hook.globalSearch("沒關係");
+check("cross-language search (zh line while reading en)",
+  crossHits.length >= 1, `${crossHits.length} hits`);
+hook.progress.stats = { sec: 125, lines: 33 };
+hook.updateStatsLine();
+const statsText = document.querySelector("#stats-line")?.textContent || "";
+check("reading stats line renders", statsText.includes("33") && statsText.includes("min"), statsText);
+hook.updateMediaLine();
+const mediaText = document.querySelector("#media-line")?.textContent || "";
+check("media completeness line renders", /Media \d+\/\d+/.test(mediaText), mediaText);
+const fakeFav = { id: 999001 };
+hook.toggleFav(fakeFav);
+const favOn = hook.isFav(fakeFav);
+hook.toggleFav(fakeFav);
+check("favorites roundtrip", favOn === true && hook.isFav(fakeFav) === false);
+const wn = document.querySelector("#whatsnew");
+check("what's-new dialog shown once per version",
+  wn && !wn.classList.contains("hidden")
+    && (document.querySelector("#whatsnew-notes")?.children?.length ?? 0) >= 4,
+  `${document.querySelector("#whatsnew-notes")?.children?.length} note rows`);
+hook.updateMusicControls();
+const cfFill = document.querySelector("#chain-progress-fill");
+check("chain progress bar driven by the engine",
+  !!cfFill && String(cfFill.style?.width || "").length > 0, cfFill?.style?.width);
+const blEntries = [...(document.querySelector("#backlog-list")?.children || [])];
+const voiceEntries = blEntries.filter(e =>
+  [...(e.children || [])].some(c => String(c.className || "").includes("entry-voice")));
+check("backlog offers per-line voice replay",
+  voiceEntries.length >= 1, `${voiceEntries.length}/${blEntries.length} entries with ♪`);
+await setLang("zh");
+
 // --- Side Story titles follow the active language (official JP / hand EN) ---
 const storyText = () => (document.querySelector("#stories-list")?.children || []).map(sec =>
   [(sec.children?.[0]?.textContent || ""),
@@ -427,12 +468,24 @@ const zhStories = storyText();
 check("side story titles back in zh",
   zhStories.includes("安靜的睡顏") && zhStories.includes("愛蜜莉雅"),
   JSON.stringify(zhStories.slice(0, 80)));
+check("detective case titles in all three languages",
+  enStories.includes("Trapped in the Mansion")
+    && jpStories.includes("閉ざされた屋敷")
+    && zhStories.includes("困在洋房中"),
+  JSON.stringify({ en: enStories.includes("Trapped in the Mansion"),
+                   jp: jpStories.includes("閉ざされた屋敷"),
+                   zh: zhStories.includes("困在洋房中") }));
 const storyCards = [...document.querySelectorAll("#stories-list .story-group")]
   .flatMap(sec => [...(sec.children?.[1]?.children || [])]);
-const iconCards = storyCards.filter(c => (c._innerHTML || "").includes('class="story-icon"'));
+const iconCards = storyCards.filter(c => (c._innerHTML || "").includes('section_icon'));
+const sceneCards = storyCards.filter(c => (c._innerHTML || "").includes('class="story-icon scene"'));
 check("side story cards carry section art (love_bb icons)",
-  iconCards.length >= 100 && iconCards.length < storyCards.length,
-  `${iconCards.length}/${storyCards.length} cards have icons`);
+  iconCards.length >= 100 && sceneCards.length >= 30,
+  `${iconCards.length} icon art, ${sceneCards.length} scene fallbacks / ${storyCards.length} cards`);
+const synCards = storyCards.filter(c => (c._innerHTML || "").includes('story-syn'));
+check("side story cards offer synopses",
+  synCards.length >= 150,
+  `${synCards.length}/${storyCards.length} cards have synopsis`);
 
 console.log("\n=== RESULTS ===");
 console.log(`${errors.length === 0 ? "ALL PASSED" : "FAILURES: " + errors.length}`);
