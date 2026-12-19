@@ -707,6 +707,10 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
   border-radius: 6px; margin-bottom: 2px;
   background: rgba(0, 0, 0, .25);
 }
+.version-tag {
+  margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08);
+  color: var(--dim); font-size: .72rem; text-align: center;
+}
 .story-card.read { border-color: rgba(140, 233, 154, .35); opacity: .86; }
 .story-card.read .story-name { color: #c9f7d0; }
 

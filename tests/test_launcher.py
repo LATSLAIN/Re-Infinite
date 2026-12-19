@@ -154,6 +154,29 @@ class TestBuildVerify(unittest.TestCase):
             self.assertEqual(rc, 1)
 
 
+    def test_merge_missing_preserves_unscanned_kinds(self):
+        with tempfile.TemporaryDirectory() as d:
+            orig = play.ASSETS
+            try:
+                play.ASSETS = Path(d)
+                # seed a cached gap for a kind this run never scans
+                play.save_missing_cache({k: {"gap_" + k} for k in play.KINDS})
+                # a run that only looked for section_icon leaves others empty
+                remaining = {k: set() for k in play.KINDS}
+                merged = play.merge_missing(remaining)
+                for k in play.KINDS:
+                    self.assertEqual(merged[k], {"gap_" + k}, k)
+                # a gap whose file appeared on disk drops out
+                p = play.asset_path("scene", "gap_scene")
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(b"x")
+                merged2 = play.merge_missing({k: set() for k in play.KINDS})
+                self.assertEqual(merged2["scene"], set())
+                self.assertEqual(merged2["voice"], {"gap_voice"})
+            finally:
+                play.ASSETS = orig
+
+
 class TestSite(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

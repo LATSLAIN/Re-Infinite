@@ -20,6 +20,7 @@ import mimetypes
 import os
 import socket
 import sys
+import threading
 import webbrowser
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -302,6 +303,18 @@ def save_missing_cache(remaining: dict[str, set[str]]):
         pass
 
 
+def merge_missing(remaining: dict[str, set[str]]) -> dict[str, set[str]]:
+    """Union this run's unfound names with previously-known gaps.
+
+    Kinds the run never scanned start with an empty remaining set, so a plain
+    save would wipe their cached gaps — keep every old entry still absent on
+    disk."""
+    old = cached_missing()
+    return {k: set(v) | {n for n in old.get(k, set())
+                         if not asset_path(k, n).exists()}
+            for k, v in remaining.items()}
+
+
 def asset_path(kind: str, name: str) -> Path:
     if kind == "portrait":
         return ASSETS / "portrait" / f"{name}#0.png"
@@ -421,6 +434,7 @@ def extract(sources: list[Source], force: bool = False) -> dict:
             print(f"  scanned {seen_bundles}/{len(all_bundles)} bundles — "
                   f"extracted {stats['extracted']}, {done} still missing", flush=True)
 
+    remaining = merge_missing(remaining)
     save_missing_cache(remaining)
     print(f"\nExtraction summary: loaded {stats['bundles']} bundles, "
           f"extracted {stats['extracted']}, errors {stats['errors']}")
@@ -525,11 +539,55 @@ def pick_port(preferred: int) -> int:
     return preferred
 
 
+def local_version() -> str:
+    try:
+        return str(json.loads((DATA / "version.json").read_text(encoding="utf-8"))["version"])
+    except Exception:
+        return ""
+
+
+def _version_key(v: str) -> tuple:
+    parts = []
+    for seg in str(v).split("."):
+        parts.append(int(seg) if seg.isdigit() else 0)
+    return tuple(parts)
+
+
+def check_for_update(current: str, timeout: float = 4.0) -> None:
+    """Best-effort GitHub release check. Daemon thread: startup is never
+    delayed, and offline / rate-limited environments stay silent."""
+    if not current:
+        return
+
+    def _run():
+        try:
+            import urllib.request
+            req = urllib.request.Request(
+                "https://api.github.com/repos/LATSLAIN/Re-Infinite/releases/latest",
+                headers={"User-Agent": "re-infinite-launcher"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                latest = str(json.load(resp).get("tag_name") or "").lstrip("v")
+            if latest and _version_key(latest) > _version_key(current):
+                print(f"  ↻ update available: v{latest} (you have v{current}) — "
+                      "https://github.com/LATSLAIN/Re-Infinite/releases")
+        except Exception:
+            pass
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
 def serve(port: int, open_browser: bool):
+    requested = port
     port = pick_port(port)
     httpd = ThreadingHTTPServer(("127.0.0.1", port), ViewerHandler)
     url = f"http://127.0.0.1:{port}/"
     print(f"\nRe:Zero INFINITY — Story Viewer: {url}")
+    version = local_version()
+    if version:
+        print(f"version {version}")
+    if port != requested:
+        print(f"(port {requested} busy — using {port})")
+    check_for_update(version)
     print("Press Ctrl+C to stop.\n")
     if open_browser:
         try:

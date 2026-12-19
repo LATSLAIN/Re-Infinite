@@ -193,11 +193,16 @@ function getTranslatedLine(beatId, _lineIdx, originalText) {
 async function boot() {
   try {
     console.log("[boot] loading data...");
-    const [beats, chapters, assets] = await Promise.all([
+    const [beats, chapters, assets, version] = await Promise.all([
       store.json("/data/beats.json"),
       store.json("/data/chapters.json"),
       store.json("/data/assets.json"),
+      store.json("/data/version.json").catch(() => null),
     ]);
+    if (version?.version) {
+      const tag = $("#version-tag");
+      if (tag) tag.textContent = `v${version.version}`;
+    }
     console.log("[boot] data loaded:", { beats: Object.keys(beats).length, chapters: Object.keys(chapters.chapters || {}).length });
     data = { beats, chapters, assets };
     console.log("[boot] loading language packs...");

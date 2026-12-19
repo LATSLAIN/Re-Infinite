@@ -332,6 +332,10 @@ check("autoDelay fallback pacing (no voice)",
   JSON.stringify([hook.autoDelay({ isAuto: false }), hook.autoDelay({ isAuto: true })]));
 check("autoDelay exposed to engine view",
   typeof hook.autoDelay === "function");
+const versionTag = document.querySelector("#version-tag");
+check("version tag populated from version.json",
+  (versionTag?.textContent || "").startsWith("v"),
+  JSON.stringify(versionTag?.textContent));
 
 // --- Side Story titles follow the active language (official JP / hand EN) ---
 const storyText = () => (document.querySelector("#stories-list")?.children || []).map(sec =>

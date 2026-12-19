@@ -1,0 +1,10 @@
+{
+ "version": "1.3.0",
+ "date": "2026-12-19",
+ "notes": [
+  "sha256 verification of known game builds (CN 2.1.8 / JP 1.1.2 / TW 2.2.0) with per-client compatibility reporting; KR config OBBs refused with a hint to use the game APK",
+  "Side Stories cards show the game's own per-episode section art (love_bb sprites)",
+  "Voice-synced auto-advance: auto mode waits for the voice line instead of cutting it off",
+  "Port fallback note when4173 is busy; in-viewer version display"
+ ]
+}
