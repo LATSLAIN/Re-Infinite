@@ -579,11 +579,67 @@ def load_role_names(cfg_dir: Path) -> dict[int, str]:
             if isinstance(v, dict) and v.get("name")}
 
 
+def load_detec_titles(cfg_dir: Path) -> dict[int, str]:
+    """story_id -> official detective-case title.
+
+    data_section rows carry the story_id, data_detec rows (same id) carry the
+    display title in sec_name."""
+    sec_path, det_path = cfg_dir / "data_section.lua", cfg_dir / "data_detec.lua"
+    if not (sec_path.exists() and det_path.exists()):
+        return {}
+    sections = load_lua_table(sec_path)
+    detec = load_lua_table(det_path)
+    story_to_section = {}
+    for v in sections.values():
+        if isinstance(v, dict) and v.get("story_id") is not None:
+            story_to_section.setdefault(int(v["story_id"]), int(v["id"]))
+    out = {}
+    for story_id, sid in story_to_section.items():
+        row = detec.get(str(sid)) or detec.get(sid)
+        if isinstance(row, dict) and row.get("sec_name"):
+            out[story_id] = row["sec_name"]
+    return out
+
+
+def _first(v):
+    """Lua array field -> first item (fields like approach_desc1 are lists)."""
+    if isinstance(v, list):
+        return v[0] if v else None
+    return v
+
+
+def load_cgs(cfg_dir: Path) -> dict:
+    """Gallery metadata: icon_cg_* -> {title, desc, cat, pos, section}.
+
+    data_collection.lua rows pair each CG prefab with its official title,
+    description and story position (approach_desc2 like "1-2")."""
+    path = cfg_dir / "data_collection.lua"
+    if not path.exists():
+        return {}
+    table = load_lua_table(path)
+    out = {}
+    for v in table.values():
+        if not isinstance(v, dict):
+            continue
+        prefab = v.get("prefab")
+        if not isinstance(prefab, str) or not prefab.startswith("icon_cg_"):
+            continue
+        out[prefab] = {
+            "title": v.get("name"),
+            "desc": v.get("describe"),
+            "cat": _first(v.get("approach_desc1")),
+            "pos": _first(v.get("approach_desc2")),
+            "section": _first(v.get("section_id")),
+        }
+    return out
+
+
 def load_extra_stories(cfg_dir: Path, beats):
     """Story flows that reference beat ids directly, bypassing the section
     tree: character-intimacy stories and interactive/detective stories."""
     out = {}
     role_names = load_role_names(cfg_dir)
+    detec_titles = load_detec_titles(cfg_dir)
     for key, fname in EXTRA_STORY_CONFIGS:
         entries = []
         path = cfg_dir / fname
@@ -606,6 +662,8 @@ def load_extra_stories(cfg_dir: Path, beats):
                     # section art for the Side Stories cards
                     # (data_role_intimacy_section.section_icon / detec icon)
                     "icon": v.get("section_icon") or v.get("icon"),
+                    # official detective-case title (data_detec.sec_name)
+                    "title": detec_titles.get(int(sid)),
                     "beats": w["order"],
                     "beat_count": len(w["order"]),
                     "dangling": w["dangling"],
@@ -949,6 +1007,7 @@ def extract(cfg_dir: Path, out_dir: Path, asset_roots):
     beats_out = {str(bid): strip_text(beats[bid]) for bid in sorted(beats)}
     write_json(out_dir / "beats.json", beats_out)
     write_json(out_dir / "chapters.json", structure)
+    write_json(out_dir / "cgs.json", load_cgs(cfg_dir))
     write_json(out_dir / "assets.json", {
         kind: {
             name: {

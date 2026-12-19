@@ -1,5 +1,5 @@
 {
- "_comment": "Hand-maintained side-story translations, merged into the packs by tools/extract_i18n.py. en_titles: all intimacy episode titles (no English client exists); jp_titles: only episodes the JP client tree does not ship (game titles win where present); *_names: side-story role names missing from the generated packs. Keys are the exact ZH source strings from data_role_intimacy_section.lua / data_role_favour.lua.",
+ "_comment": "Hand-maintained side-story translations, merged into the packs by tools/extract_i18n.py. en_titles: all intimacy episode titles (no English client exists); jp_titles: only episodes the JP client tree does not ship (game titles win where present); *_names: side-story role names missing from the generated packs. en_titles/jp_titles also cover the four detective-case titles (data_detec.sec_name, JP values game-official). Keys are the exact ZH source strings from data_role_intimacy_section.lua / data_detec.lua / data_role_favour.lua.",
  "en_names": {
   "幼年拉姆": "Young Ram",
   "幼年雷姆": "Young Rem",
@@ -11,7 +11,11 @@
   " 最佳學習場所": "The Best Place to Study",
   " 枕肩而眠": "Resting on a Shoulder",
   " 突發意外": "A Sudden Accident",
+  "1-7 困在洋房中": "1-7 Trapped in the Mansion",
   "1000艾莉絲": "1000 Iris",
+  "2-6 菜月昴的決心": "2-6 Subaru Natsuki's Resolve",
+  "2-9 未婚夫艾諾思": "2-9 Alois the Fiancé",
+  "4-2 愛蜜莉雅的心意": "4-2 Emilia's Feelings",
   "《解謎專家洛克》": "Locke the Puzzle Expert",
   "一樣的下場": "The Same Fate",
   "一起去王都吧！": "Let's Go to the Capital!",
@@ -179,6 +183,10 @@
   "青年威爾海姆": "青年剣鬼"
  },
  "jp_titles": {
+  "1-7 困在洋房中": "1-7閉ざされた屋敷",
+  "2-6 菜月昴的決心": "2-6ナツキ・スバルの決意",
+  "2-9 未婚夫艾諾思": "2-9婚約者のアロイス",
+  "4-2 愛蜜莉雅的心意": "4-2エミリアの想い",
   "下午茶": "アフタヌーンティー",
   "值班的衛兵": "当番の衛兵",
   "偶遇": "偶然の出会い",

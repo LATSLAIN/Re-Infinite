@@ -322,7 +322,9 @@ def merge_side(packs: dict) -> None:
     hand = load_side_hand()
     zh_identity, zh2jp = side_title_maps()
     sec = {
-        "zh": zh_identity,
+        # zh: identity for every hand key (incl. detective-case titles) so a
+        # zh-mode lookup can never fall through to the en pack
+        "zh": {**zh_identity, **{t: t for t in hand.get("en_titles", {})}},
         "en": dict(hand.get("en_titles", {})),
         "jp": {**hand.get("jp_titles", {}), **zh2jp},
     }
