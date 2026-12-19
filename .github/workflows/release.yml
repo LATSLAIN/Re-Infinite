@@ -93,6 +93,13 @@ jobs:
           zip -qr "dist/${STAGE}.zip" "$STAGE"
           ls -lh dist/
 
+      - name: Generate SHA256SUMS
+        run: |
+          set -e
+          cd dist
+          sha256sum re-infinite-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
       - name: Delete previous releases
         env:
           GH_TOKEN: ${{ github.token }}

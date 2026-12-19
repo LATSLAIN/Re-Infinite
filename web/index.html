@@ -10,13 +10,20 @@
 <link rel="stylesheet" href="styles.css">
 <script>
   // Debug/screenshot aid: with ?shot=1, hold the load event until boot() has
-  // finished rendering (a pending <img> keeps load from firing).
+  // finished rendering AND every image has loaded (lazy images don't delay
+  // load on their own, so they are forced eager first).
   if (location.search.includes("shot=1")) {
     const blocker = document.createElement("img");
     blocker.src = "/slow4000";
     document.documentElement.appendChild(blocker);
     setInterval(() => {
-      if (window.__bootDone) blocker.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+      for (const img of document.images) {
+        if (img !== blocker && img.loading === "lazy") img.loading = "eager";
+      }
+      const pending = [...document.images].some(i => !i.complete);
+      if (window.__bootDone && !pending) {
+        blocker.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+      }
     }, 100);
   }
 </script>

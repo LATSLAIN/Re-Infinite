@@ -251,6 +251,7 @@ async function boot() {
         const checks = [];
         const check = (name, ok, detail = "") => checks.push(`${ok ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`);
         const report = (title) => {
+          if (location.search.includes("shot=1")) return;   // pretty screenshots
           const rep = document.createElement("div");
           rep.style.cssText = "position:fixed;inset:20px;z-index:999;background:#000ddf;color:#fff;padding:20px;overflow:auto;font:13px monospace;";
           rep.innerHTML = `<h3>SELFTEST — ${title}</h3>` +
@@ -258,7 +259,7 @@ async function boot() {
             checks.map(c => `<div>${c}</div>`).join("");
           document.body.appendChild(rep);
         };
-        check("boot + renderLibrary", $("#books").children.length > 0);
+        check("boot + renderLibrary", $("#chapters-grid").children.length > 0);
         check("player running", !!player && !!player.beat);
         check("dialogue has text", ($("#dialogue").textContent || "").length > 0,
           JSON.stringify(($("#dialogue").textContent || "").slice(0, 40)));
@@ -288,12 +289,17 @@ async function boot() {
         }
       }
     }
+    const linkView = params.get("view");
+    if (linkView === "stories") openStories();
+    else if (linkView === "gallery") openGallery();
     const save = store.load();
     if (save?.session && !linkSection) toast(ui("saveFound", save.session.id));
     window.__bootDone = true;
     probeLocalAssets();
     startStatsTicker();
-    maybeShowWhatsNew(version);
+    if (typeof location === "undefined" || !location.search.includes("shot=1")) {
+      maybeShowWhatsNew(version);
+    }
     try {
       if (typeof navigator !== "undefined" && "serviceWorker" in navigator
           && typeof location !== "undefined" && /^https?:$/.test(location.protocol)) {

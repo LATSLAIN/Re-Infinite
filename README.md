@@ -87,6 +87,13 @@ doesn't contain falls back to placeholders in the viewer (never a crash).
 - **Settings** — BGM / voice / SFX volume sliders and text size, persisted
 - **Gallery** — 42 CG illustrations in a lightbox viewer, plus a music player
   for all 47 BGM tracks
+- **Global search** — find any line across chapters and side stories in any
+  language (press `/`), then jump straight to that beat
+- **CG gallery with official titles** — all 42 illustrations with their game
+  titles, descriptions and chapter filters, plus a jukebox with search,
+  shuffle and repeat
+- **Favorites & reading stats** — star episodes, sort modes (unread / A–Z /
+  favorites), reading time and completion in Settings, full backup export
 - **Mobile / touch** — tap to advance, swipe left/right to advance/back,
   swipe up for backlog, swipe down to hide UI; responsive phone layout
 - **Controls help** — `?` or the `?` button shows keyboard/touch shortcuts

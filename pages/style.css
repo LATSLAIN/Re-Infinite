@@ -234,3 +234,13 @@ details p { color: var(--dim); margin: 10px 0 0; font-size: .92rem; }
   .hero .subtitle { letter-spacing: .2em; }
 }
 
+
+/* screenshots */
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.shot { margin: 0; }
+.shot img {
+  width: 100%; border-radius: 10px; display: block;
+  border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.shot figcaption { margin-top: 8px; font-size: .8rem; color: var(--dim, #9aa3b2); text-align: center; }
