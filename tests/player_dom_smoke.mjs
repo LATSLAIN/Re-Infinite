@@ -337,6 +337,29 @@ check("version tag populated from version.json",
   (versionTag?.textContent || "").startsWith("v"),
   JSON.stringify(versionTag?.textContent));
 
+// --- Full backup (settings + progress + all slots) ------------------------
+const bk = hook.buildBackup();
+check("backup bundle shape",
+  bk.app === "re-infinite-backup" && bk.version === 1 &&
+    "settings" in bk && "progress" in bk && "saves" in bk && "exportedAt" in bk,
+  JSON.stringify({ app: bk.app, slots: Object.keys(bk.saves) }));
+check("applyBackup rejects foreign objects",
+  hook.applyBackup({ hello: "world" }) === false && hook.applyBackup(null) === false);
+const origTextSize = hook.settings.textSize;
+const probeSize = origTextSize === "large" ? "medium" : "large";
+const applied = hook.applyBackup({
+  app: "re-infinite-backup", version: 1,
+  settings: { ...bk.settings, textSize: probeSize },
+  progress: bk.progress, saves: bk.saves,
+});
+check("applyBackup round-trips settings",
+  applied === true && hook.settings.textSize === probeSize,
+  `${origTextSize} -> ${hook.settings.textSize}`);
+hook.applyBackup({ app: "re-infinite-backup", version: 1,
+  settings: bk.settings, progress: bk.progress, saves: bk.saves });
+check("backup restore returns settings",
+  hook.settings.textSize === origTextSize, hook.settings.textSize);
+
 // --- Side Story titles follow the active language (official JP / hand EN) ---
 const storyText = () => (document.querySelector("#stories-list")?.children || []).map(sec =>
   [(sec.children?.[0]?.textContent || ""),

@@ -38,6 +38,7 @@ let currentLang = localStorage.getItem("re0-story/lang") || "zh";  // "zh" | "en
 // ---------------------------------------------------------------- settings & progress
 const SETTINGS_KEY = "re0-story/settings";
 const PROGRESS_KEY = "re0-story/progress";
+const SETTINGS_DEFAULTS = { bgm: 0.7, voice: 1, sfx: 0.8, textSize: "medium", autoAdvance: true };
 const TEXT_SIZES = { small: "16px", medium: "19px", large: "23px" };
 
 function loadStored(key, fallback) {
@@ -50,7 +51,7 @@ function persistStored(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
 
-let settings = loadStored(SETTINGS_KEY, { bgm: 0.7, voice: 1, sfx: 0.8, textSize: "medium", autoAdvance: true });
+let settings = loadStored(SETTINGS_KEY, SETTINGS_DEFAULTS);
 let progress = loadStored(PROGRESS_KEY, { read: {}, auto: null });
 if (!progress.read) progress.read = {};
 function persistSettings() { persistStored(SETTINGS_KEY, settings); }
@@ -1463,6 +1464,8 @@ const UI = {
   saveSlot:    { zh: "存檔欄位", en: "Save slot", jp: "セーブスロット" },
   exportSave:  { zh: "匯出存檔", en: "Export save", jp: "セーブを書き出す" },
   importSave:  { zh: "匯入存檔", en: "Import save", jp: "セーブを読み込む" },
+  exportAll:   { zh: "匯出全部資料", en: "Export all data", jp: "全データを書き出す" },
+  importAll:   { zh: "匯入全部資料", en: "Import all data", jp: "全データを読み込む" },
   deleteSave:  { zh: "刪除此欄位", en: "Delete slot", jp: "スロットを削除" },
   slotEmpty:   { zh: "(空)", en: "(empty)", jp: "（空）" },
   exported:    { zh: "已匯出存檔", en: "Save exported", jp: "セーブを書き出しました" },
@@ -1567,6 +1570,69 @@ async function importSaveFile(file) {
     if (!save?.session) return toast(ui("badSave"));
     store.save(save);
     updateSlotUI();
+    toast(ui("loaded"));
+  } catch { toast(ui("badSave")); }
+}
+
+// --- Full backup: settings + progress + every save slot in one file -----
+function buildBackup() {
+  const saves = {};
+  for (const slot of SAVE_SLOTS) {
+    const s = store.load(String(slot));
+    if (s) saves[String(slot)] = s;
+  }
+  return {
+    app: "re-infinite-backup",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    settings: { ...settings },
+    progress: { ...progress, read: { ...(progress.read || {}) } },
+    saves,
+  };
+}
+
+/** Apply a backup object. Returns false when it isn't one of ours. */
+function applyBackup(b) {
+  if (!b || b.app !== "re-infinite-backup") return false;
+  if (b.settings && typeof b.settings === "object") {
+    settings = { ...SETTINGS_DEFAULTS, ...b.settings };
+    persistSettings();
+    applySettings();
+  }
+  if (b.progress && typeof b.progress === "object") {
+    progress = { read: {}, auto: null, ...b.progress };
+    if (!progress.read) progress.read = {};
+    persistProgress();
+  }
+  for (const [slot, save] of Object.entries(b.saves || {})) {
+    if (save?.session && SAVE_SLOTS.includes(Number(slot))) {
+      store.save(save, String(slot));
+    }
+  }
+  updateSlotUI();
+  renderLibrary();
+  return true;
+}
+
+function exportBackup() {
+  try {
+    const blob = new Blob([JSON.stringify(buildBackup(), null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "re-infinite-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch {} }, 2000);
+    toast(ui("exported"));
+  } catch { toast(ui("badSave")); }
+}
+
+async function importBackupFile(file) {
+  if (!file) return;
+  try {
+    const b = JSON.parse(await file.text());
+    if (!applyBackup(b)) return toast(ui("badSave"));
     toast(ui("loaded"));
   } catch { toast(ui("badSave")); }
 }
@@ -1682,6 +1748,13 @@ $("#menu-delete").onclick = deleteSlot;
 $("#menu-import").onclick = () => $("#import-file").click();
 const importFile = $("#import-file");
 if (importFile) importFile.onchange = (e) => importSaveFile(e.target?.files?.[0]);
+$("#menu-export-backup").onclick = exportBackup;
+$("#menu-import-backup").onclick = () => $("#backup-file").click();
+const backupFile = $("#backup-file");
+if (backupFile) backupFile.onchange = (e) => {
+  importBackupFile(e.target?.files?.[0]);
+  e.target.value = "";
+};
 const autoAdvCb = $("#setting-auto-advance");
 if (autoAdvCb) autoAdvCb.onchange = (e) => {
   settings.autoAdvance = !!e.target.checked;
@@ -1763,5 +1836,6 @@ window.__re0story = {
   nextSectionId, nextExtraId, nextChapterFirstSection,
   openStories, renderStories, updateSlotUI, saveGame, loadGame, deleteSlot,
   jumpToBeat, replayVoice, autoDelay,
+  buildBackup, applyBackup, exportBackup, importBackupFile,
   get slot() { return currentSlot; },
 };
