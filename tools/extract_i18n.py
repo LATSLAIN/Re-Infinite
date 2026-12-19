@@ -312,6 +312,70 @@ def side_title_maps() -> tuple[dict, dict]:
     return {t: t for t in zh_titles}, zh2jp
 
 
+def cg_maps() -> tuple[dict, dict, dict, dict, dict, dict]:
+    """(ZH identity titles, ZH identity descs, ZH identity non-numeric pos,
+    ZH->JP titles, ZH->JP descs, ZH->JP non-numeric positions).
+
+    Both clients carry data_collection rows keyed by prefab; the JP tree
+    stores its display strings as language keys (DataCollectionNName...),
+    resolved through its language table."""
+    tw_rows = load_lua_table(CN_CONFIG / "data_collection.lua")
+    jp_rows = load_lua_table(JP_CONFIG / "data_collection.lua")
+    jp_lang = lang_table(JP_CONFIG / "data_language_zh.lua")
+
+    def res(v):
+        if isinstance(v, list):
+            v = v[0] if v else None
+        if not isinstance(v, str) or not v:
+            return None
+        if v.startswith(("Data", "Section")):
+            return jp_lang.get(v)
+        return v
+
+    def unwrap(v):
+        if isinstance(v, list):
+            return v[0] if v else None
+        return v
+
+    jp_by_prefab = {v.get("prefab"): v for v in jp_rows.values()
+                    if isinstance(v, dict) and isinstance(v.get("prefab"), str)}
+
+    id_titles: dict[str, str] = {}
+    id_descs: dict[str, str] = {}
+    id_pos: dict[str, str] = {}
+    zh2jp_t: dict[str, str] = {}
+    zh2jp_d: dict[str, str] = {}
+    zh2jp_p: dict[str, str] = {}
+    for v in tw_rows.values():
+        if not isinstance(v, dict):
+            continue
+        prefab = v.get("prefab")
+        if not isinstance(prefab, str) or not prefab.startswith("icon_cg_"):
+            continue
+        zt = v.get("name")
+        zd = v.get("describe")
+        zp = unwrap(v.get("approach_desc2"))
+        if isinstance(zt, str):
+            id_titles[zt] = zt
+        if isinstance(zd, str):
+            id_descs[zd] = zd
+        if isinstance(zp, str) and zp and not zp[0].isdigit():
+            id_pos[zp] = zp
+        jrow = jp_by_prefab.get(prefab)
+        if not jrow:
+            continue
+        jt = res(jrow.get("name"))
+        if isinstance(zt, str) and jt:
+            zh2jp_t[zt] = jt
+        jd = res(jrow.get("describe"))
+        if isinstance(zd, str) and jd:
+            zh2jp_d[zd] = jd
+        jp_p = res(jrow.get("approach_desc2"))
+        if isinstance(zp, str) and zp and not zp[0].isdigit() and jp_p:
+            zh2jp_p[zp] = jp_p          # non-numeric positions only (chips are numbers)
+    return id_titles, id_descs, id_pos, zh2jp_t, zh2jp_d, zh2jp_p
+
+
 def merge_side(packs: dict) -> None:
     """Fold side-story titles + role names into every pack.
 
@@ -336,6 +400,26 @@ def merge_side(packs: dict) -> None:
     for lang, pack in packs.items():
         pack.setdefault("sections", {}).update(sec.get(lang, {}))
         pack.setdefault("names", {}).update(hand.get(f"{lang}_names", {}))
+
+    # CG gallery: titles/descriptions/positions (zh identity, en hand, jp game)
+    cg_id_t, cg_id_d, cg_id_p, cg2jp_t, cg2jp_d, cg2jp_p = cg_maps()
+    cgs = {"zh": dict(cg_id_t),
+           "en": dict(hand.get("en_cgs", {})),
+           "jp": {**hand.get("jp_cgs", {}), **cg2jp_t}}
+    cg_descs = {"zh": dict(cg_id_d),
+                "en": dict(hand.get("en_cg_descs", {})),
+                "jp": {**hand.get("jp_cg_descs", {}), **cg2jp_d}}
+    cg_pos = {"zh": dict(cg_id_p),
+              "en": dict(hand.get("en_cg_pos", {})),
+              "jp": {**hand.get("jp_cg_pos", {}), **cg2jp_p}}
+    for field, mapping in (("cgs", cgs), ("cg_descs", cg_descs),
+                           ("cg_pos", cg_pos)):
+        for lang2, pack in packs.items():
+            pack.setdefault(field, {}).update(mapping.get(lang2, {}))
+    en_missing = [t for t in cg_id_t if t not in cgs["en"]]
+    if en_missing:
+        print(f"[cgs] en: {len(en_missing)} titles untranslated: {en_missing[:5]}",
+              file=sys.stderr)
 
 
 # --------------------------------------------------------------------------- main
