@@ -308,10 +308,15 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
 .chapter-card .card-art {
   width: 100%;
   aspect-ratio: 3 / 4;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background: #101420 center / cover no-repeat;
   position: relative;
+  overflow: hidden;
+}
+.card-art-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 /* ---------- active (centered) card: ornate gold + stained glass ---------- */
@@ -653,4 +658,70 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
   .settings-rows { max-width: none; }
   .settings-rows input[type="range"] { width: 130px; }
   .backlog-search { max-width: 150px; margin: 0 6px; }
+}
+
+
+/* =====================================================================
+   Side Stories, save slots, card art fallback, reduced motion
+   ===================================================================== */
+
+#bg.dark-scene { background: #000; }
+
+#view-stories { background: var(--bg); }
+#view-stories .topbar { justify-content: flex-start; gap: 16px; }
+#view-stories .topbar h1 {
+  font-size: 1.25rem;
+  -webkit-text-fill-color: initial;
+  background: none;
+  color: #ffe9a8;
+}
+.stories-list {
+  flex: 1; min-height: 0; overflow: auto;
+  padding: 8px 24px 48px;
+  display: grid; gap: 14px; align-content: start;
+}
+.story-group-title {
+  margin: 12px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 1rem;
+  color: var(--gold-soft, #ffe9a8);
+  letter-spacing: .04em;
+}
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.story-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+.story-name { font-size: .9rem; }
+.story-meta { color: var(--dim); font-size: .72rem; }
+.story-card.read { border-color: rgba(140, 233, 154, .35); opacity: .86; }
+.story-card.read .story-name { color: #c9f7d0; }
+
+.slot-info { color: var(--dim); font-size: .78rem; margin: 0; min-height: 1.2em; word-break: break-word; }
+.check-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+
+#backlog-list .entry.clickable { cursor: pointer; border-radius: 6px; padding: 2px 6px 2px 12px; }
+#backlog-list .entry.clickable:hover { background: rgba(125, 211, 252, .07); }
+
+@media (max-width: 720px) {
+  .stories-list { padding: 4px 12px 32px; }
+  .story-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .story-card { padding: 8px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

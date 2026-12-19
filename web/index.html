@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Re:Zero INFINITY — Story Viewer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0d12'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23e8c766'%3E%E2%97%86%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0d12">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/styles.css">
 <script>
   // Debug/screenshot aid: with ?shot=1, hold the load event until boot() has
@@ -28,6 +30,7 @@
     <header class="topbar">
       <h1>Re:Zero <span>INFINITY</span> — Story Viewer</h1>
       <div class="topbar-right">
+        <button id="btn-stories" class="topbar-btn" data-i18n="sideStories">Side Stories</button>
         <button id="btn-gallery" class="topbar-btn" data-i18n="gallery">Gallery</button>
         <button id="btn-help" class="topbar-btn" aria-label="Help" title="?">?</button>
         <button id="btn-settings" class="topbar-btn" data-i18n="settings">Settings</button>
@@ -79,6 +82,15 @@
     <div id="gallery-music" class="gallery-pane hidden">
       <div id="music-list" class="music-list"></div>
     </div>
+  </section>
+
+  <!-- ============ side stories (intimacy & extra episodes) ============ -->
+  <section id="view-stories" class="view hidden">
+    <header class="topbar">
+      <button id="stories-back" class="back" data-i18n="back">← 章節</button>
+      <h1 data-i18n="sideStories">Side Stories</h1>
+    </header>
+    <div id="stories-list" class="stories-list"></div>
   </section>
 
   <!-- ============ player ============ -->
@@ -164,9 +176,21 @@
             <option value="999" data-i18n="instant">instant</option>
           </select>
         </label>
+        <label><span data-i18n="saveSlot">Save slot</span>
+          <select id="save-slot">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </label>
+        <p id="save-slot-info" class="slot-info"></p>
         <button id="menu-settings" data-i18n="settings">Settings</button>
         <button id="menu-load" data-i18n="menuLoad">Load save</button>
         <button id="menu-save" data-i18n="menuSave">Save now</button>
+        <button id="menu-export" data-i18n="exportSave">Export save</button>
+        <button id="menu-import" data-i18n="importSave">Import save</button>
+        <input id="import-file" type="file" accept=".json,application/json" class="hidden">
+        <button id="menu-delete" data-i18n="deleteSave">Delete slot</button>
         <button id="menu-library" data-i18n="menuLibrary">Back to library</button>
       </div>
       <p class="hint" data-i18n="hint">Space/Enter advance · Backspace back · A auto · S skip · L log · F fullscreen · Esc menu</p>
@@ -190,6 +214,8 @@
             <option value="large" data-i18n="sizeLarge">Large</option>
           </select>
         </label>
+        <label class="check-row"><span data-i18n="autoAdvance">Auto-advance to next segment</span>
+          <input id="setting-auto-advance" type="checkbox" checked></label>
       </div>
     </div>
   </div>
@@ -217,6 +243,6 @@
   <audio id="music-audio" loop preload="auto"></audio>
 
 </div>
-<script type="module" src="/js/app.js?v=7"></script>
+<script type="module" src="/js/app.js?v=8"></script>
 </body>
 </html>

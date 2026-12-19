@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: DOM smoke tests
+        run: node tests/player_dom_smoke.mjs
+
+      - name: Full story playthrough
+        run: node tests/playthrough.mjs
+
+      - name: Launcher tests
+        run: python3 tests/test_launcher.py
+
+      - name: Extractor tests (skips without the local Lua dump)
+        run: python3 tests/test_extract.py

@@ -102,7 +102,11 @@ await tick();
 // --- every card (main + events) must have artwork that resolves ---
 const artUrls = [...document.querySelector("#chapters-grid").children,
                  ...document.querySelector("#events-section").children.flatMap(c => c.children || [])]
-  .map(c => (c._innerHTML || "").match(/url\(([^)]*)\)/)?.[1]);
+  .map(c => {
+    const h = c._innerHTML || "";
+    const m = h.match(/class="card-art-img"[^>]*src="([^"]+)"/) || h.match(/src="([^"]+)"/) || h.match(/url\(([^)]*)\)/);
+    return m ? m[1] : null;
+  });
 const artOk = artUrls.length === 17 && artUrls.every(u => u && u.startsWith("/assets/"));
 check("all 17 chapter cards have artwork", artOk, `${artUrls.filter(Boolean).length}/17`);
 
@@ -260,6 +264,64 @@ check("tap re-shows UI when hidden", hook.uiHidden === false);
       && hook.progress.read?.[String(a)] === true,
     `from ${a} to ${b} (beat ${hook.player?.beat?.id})`);
 }
+
+// --- Side Stories view (intimacy episodes + detec cases) ---
+$("#btn-stories").onclick();
+const ex = globalThis.data.chapters.extra_stories || {};
+const storyGroups = $("#stories-list").children;
+const totalCards = storyGroups.reduce((n, sec) => n + (sec.children?.[1]?.children?.length || 0), 0);
+const expectedTotal = Object.values(ex).reduce((n, l) => n + (l?.length || 0), 0);
+check("Side Stories lists all episodes",
+  !$("#view-stories").classList.contains("hidden") && storyGroups.length >= 2 && totalCards === expectedTotal,
+  `${totalCards}/${expectedTotal} in ${storyGroups.length} groups`);
+const firstStoryCard = storyGroups[0]?.children?.[1]?.children?.[0];
+firstStoryCard?.onclick?.();
+const firstExtraBeat = ex.intimacy?.[0]?.beats?.[0];
+check("clicking a side story starts it",
+  !!hook.player && hook.player.beat?.id === firstExtraBeat,
+  `${hook.player?.beat?.id} vs ${firstExtraBeat}`);
+
+// --- next chapter helper + auto-advance setting toggle ---
+const chapter2 = globalThis.data.chapters.chapters["51000002"];
+const nextStart = hook.nextChapterFirstSection(51000001);
+const expectedNextStart = chapter2.section_ids.find(sid =>
+  (globalThis.data.chapters.sections[String(sid)]?.chains?.story?.beat_count ?? 0) > 0);
+check("nextChapterFirstSection finds next chapter start",
+  nextStart != null && String(nextStart) === String(expectedNextStart), String(nextStart));
+$("#setting-auto-advance").onchange({ target: { checked: false } });
+const aaStored = JSON.parse(globalThis.localStorage.getItem("re0-story/settings") || "{}").autoAdvance;
+check("auto-advance toggle persists",
+  hook.settings.autoAdvance === false && aaStored === false, JSON.stringify(hook.settings.autoAdvance));
+$("#setting-auto-advance").onchange({ target: { checked: true } });
+
+// --- save slots: save to slot 2, summary updates, delete ---
+$("#save-slot").value = "2";
+$("#save-slot").onchange({ target: { value: "2" } });
+hook.saveGame();
+const slot2 = JSON.parse(globalThis.localStorage.getItem("re0-story/save/2") || "null");
+check("save writes the selected slot (slot 2)",
+  !!slot2?.session && hook.slot === "2", JSON.stringify(slot2?.session));
+check("slot summary text populated", ($("#save-slot-info").textContent || "").length > 0,
+  JSON.stringify($("#save-slot-info").textContent));
+hook.deleteSlot();
+check("deleteSlot removes the slot save",
+  globalThis.localStorage.getItem("re0-story/save/2") === null, "slot 2 cleared");
+
+// --- backlog / jumpToBeat rewind ---
+const pj = hook.player;
+if (pj && pj.idx === 0) {
+  if (pj.state === "typing") pj.finishLine();
+  else if (pj.state !== "choices") pj.advance();
+}
+await tick(20);
+const jumpTarget = hook.player?.chain?.[0];
+if (jumpTarget != null) {
+  hook.jumpToBeat(jumpTarget);
+  check("jumpToBeat rewinds within the chain",
+    hook.player?.beat?.id === jumpTarget && hook.player?.idx === 0,
+    `beat ${hook.player?.beat?.id} idx ${hook.player?.idx}`);
+}
+check("replayVoice exposed", typeof hook.replayVoice === "function");
 
 console.log("\n=== RESULTS ===");
 console.log(`${errors.length === 0 ? "ALL PASSED" : "FAILURES: " + errors.length}`);

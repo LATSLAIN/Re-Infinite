@@ -3,15 +3,30 @@
 import { StoryPlayer, SPEED_LEVELS, SPEAK_HILIGHT, isMonologue, parseRichText } from "./player.js";
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
+const SAVE_SLOTS = [1, 2, 3];
+let currentSlot = localStorage.getItem("re0-story/slot") || "1";
 const store = {
   async json(path) {
     const r = await fetch(path);
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
     return r.json();
   },
-  save(data) { localStorage.setItem("re0-story/save", JSON.stringify(data)); },
-  load() {
-    try { return JSON.parse(localStorage.getItem("re0-story/save")); } catch { return null; }
+  key(slot = currentSlot) { return `re0-story/save/${slot}`; },
+  save(data, slot = currentSlot) {
+    localStorage.setItem(this.key(slot), JSON.stringify(data));
+  },
+  load(slot = currentSlot) {
+    try {
+      const own = JSON.parse(localStorage.getItem(this.key(slot)) || "null");
+      if (own) return own;
+      // migration: legacy single-slot save
+      if (String(slot) === "1") return JSON.parse(localStorage.getItem("re0-story/save") || "null");
+      return null;
+    } catch { return null; }
+  },
+  remove(slot = currentSlot) {
+    localStorage.removeItem(this.key(slot));
+    if (String(slot) === "1") localStorage.removeItem("re0-story/save");
   },
 };
 let data = null;
@@ -35,7 +50,7 @@ function persistStored(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
 
-let settings = loadStored(SETTINGS_KEY, { bgm: 0.7, voice: 1, sfx: 0.8, textSize: "medium" });
+let settings = loadStored(SETTINGS_KEY, { bgm: 0.7, voice: 1, sfx: 0.8, textSize: "medium", autoAdvance: true });
 let progress = loadStored(PROGRESS_KEY, { read: {}, auto: null });
 if (!progress.read) progress.read = {};
 function persistSettings() { persistStored(SETTINGS_KEY, settings); }
@@ -56,6 +71,8 @@ function applySettings() {
   }
   const ts = $("#text-size-select");
   if (ts) ts.value = settings.textSize;
+  const aa = $("#setting-auto-advance");
+  if (aa) aa.checked = settings.autoAdvance !== false;
 }
 
 // ---------------------------------------------------------------- progress / autosave
@@ -260,6 +277,12 @@ async function boot() {
     const save = store.load();
     if (save?.session && !linkSection) toast(ui("saveFound", save.session.id));
     window.__bootDone = true;
+    try {
+      if (typeof navigator !== "undefined" && "serviceWorker" in navigator
+          && typeof location !== "undefined" && /^https?:$/.test(location.protocol)) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+    } catch {}
   } catch (err) {
     console.error("[boot] ERROR:", err);
     document.body.innerHTML = `<pre style="color:#f88;padding:20px">Boot error:\n${err.message}\n\n${err.stack}</pre>`;
@@ -328,7 +351,9 @@ function renderLibrary() {
     btn.className = "chapter-card";
     btn.dataset.title = titleEn;
     btn.dataset.cid = String(cid);
-    btn.innerHTML = '<div class="card-art" style="background-image: url(' + (iconUrl || "") + ');"></div>' +
+    btn.innerHTML = '<div class="card-art"><img class="card-art-img" ' +
+        'src="' + (iconUrl || "") + '" alt="" loading="lazy" ' +
+        'onerror="this.onerror=null;this.src=\'/assets/chapter_icon/story_none.png\'"></div>' +
       '<div class="chapter-info">' +
         '<h3 class="chapter-title">' + esc(titleEn) + '</h3>' +
         (subtitle ? '<p class="chapter-subtitle">' + esc(subtitle) + '</p>' : '') +
@@ -364,7 +389,9 @@ function renderLibrary() {
       evtBtn.className = "chapter-card";
       evtBtn.dataset.title = titleEn;
       evtBtn.dataset.cid = String(cid);
-      evtBtn.innerHTML = '<div class="card-art" style="background-image: url(' + (iconUrl || "") + ');"></div>' +
+      evtBtn.innerHTML = '<div class="card-art"><img class="card-art-img" ' +
+        'src="' + (iconUrl || "") + '" alt="" loading="lazy" ' +
+        'onerror="this.onerror=null;this.src=\'/assets/chapter_icon/story_none.png\'"></div>' +
         '<div class="chapter-info">' +
           '<h3 class="chapter-title">' + esc(titleEn) + '</h3>' +
           (subtitle ? '<p class="chapter-subtitle">' + esc(subtitle) + '</p>' : '') +
@@ -391,6 +418,7 @@ function renderLibrary() {
   show("view-library");
   initChapterCarousel();
   updateContinueUI();
+  updateSlotUI();
 }
 
 // ---------------------------------------------------------------- chapter carousel
@@ -631,6 +659,23 @@ function nextSectionId(sid) {
   return null;
 }
 
+// First story section of the next main-story chapter (book 1, up to 51000012).
+function nextChapterFirstSection(chapterId) {
+  const cur = data.chapters.chapters?.[String(chapterId)];
+  if (!cur || cur.chapter_book !== 1) return null;
+  const later = Object.values(data.chapters.chapters || {})
+    .filter(ch => ch.chapter_book === 1 && Number(ch.id) > Number(chapterId)
+      && Number(ch.id) <= 51000012)
+    .sort((a, b) => Number(a.id) - Number(b.id));
+  for (const ch of later) {
+    for (const sid of ch.section_ids || []) {
+      const sec = data.chapters.sections?.[String(sid)];
+      if ((sec?.chains?.story?.beat_count ?? 0) > 0 && sec.chains.story.order?.length) return sid;
+    }
+  }
+  return null;
+}
+
 // Next entry in the same extra-stories group (intimacy / detec_interactive).
 function nextExtraId(group, id) {
   const list = data.chapters.extra_stories?.[group] || [];
@@ -662,6 +707,15 @@ function assetUrl(kind, name) {
   if (kind === "chapter_icon") return `${base}/chapter_icon/${encodeURIComponent(name)}.png`;
   return "";
 }
+// Hidden/broken background images (missing scene files) hide themselves so the
+// stage's own gradient shows instead of a broken-image icon.
+function wireBgImg(img) {
+  if (!img || img._bgWired) return;
+  img._bgWired = true;
+  img.addEventListener("error", () => { img.style.visibility = "hidden"; });
+  img.addEventListener("load", () => { img.style.visibility = ""; });
+}
+
 // DOM adapter for the engine
 function viewAdapter() {
   let currentBg = null;
@@ -678,6 +732,12 @@ function viewAdapter() {
         const nextUrl = assetUrl("scene", b.scene);
         const bgImg = $("#bg-img");
         const bgImgNext = $("#bg-img-next");
+        wireBgImg(bgImg);
+        wireBgImg(bgImgNext);
+        // story_darkness* scenes are a black screen (missing files in the export):
+        // render a pure black backdrop so the stage doesn't keep the old image.
+        const bgWrap = $("#bg");
+        if (bgWrap) bgWrap.classList.toggle("dark-scene", /^story_darkness/i.test(String(b.scene)));
         
         if (bgImg.src && bgImg.src !== nextUrl) {
           // Crossfade: show next behind current, fade in
@@ -954,22 +1014,30 @@ function viewAdapter() {
     },
     onChainEnd() {
       const finished = session;
-      if (finished?.kind === "section") {
-        progress.read[String(finished.id)] = true;
+      if (finished?.id != null) {
+        progress.read[String(finished.id)] = true;   // sections + extra episodes
       }
       progress.auto = null;
       persistProgress();
       updateContinueUI();
-      // Auto-advance to the next segment: the next story section in the
-      // same chapter, or the next entry in the same extra-stories group.
-      if (finished?.kind === "section") {
+      const autoNext = settings.autoAdvance !== false;
+      if (autoNext && finished?.kind === "section") {
+        // 1) next story section in the same chapter (skips battle-only stages)
         const nsid = nextSectionId(finished.id);
         if (nsid != null) {
           toast(ui("nextSegment", sectionTitle(nsid)));
           startSection(nsid);
           return;
         }
-      } else if (finished?.kind === "extra") {
+        // 2) next main-story chapter's first story section
+        const sec = data.chapters.sections?.[String(finished.id)];
+        const nchap = nextChapterFirstSection(sec?.chapter_id);
+        if (nchap != null) {
+          toast(ui("nextSegment", sectionTitle(nchap)));
+          startSection(nchap);
+          return;
+        }
+      } else if (autoNext && finished?.kind === "extra") {
         const nid = nextExtraId(finished.group, finished.id);
         if (nid != null) {
           startExtra(finished.group, nid);
@@ -1031,6 +1099,61 @@ function renderRichTranslated(beatId, lineIdx, text) {
   }
   return span;
 }
+// ---------------------------------------------------------------- side stories
+function sideStoryGroups() {
+  const ex = data?.chapters?.extra_stories || {};
+  const groups = [];
+  const intimacy = ex.intimacy || [];
+  const byRole = new Map();
+  for (const e of intimacy) {
+    const role = e.role_name || "";
+    if (!byRole.has(role)) { byRole.set(role, []); groups.push({ group: "intimacy", role, entries: byRole.get(role) }); }
+    byRole.get(role).push(e);
+  }
+  for (const [gname, list] of Object.entries(ex)) {
+    if (gname === "intimacy") continue;
+    if (Array.isArray(list) && list.length) groups.push({ group: gname, role: null, entries: list });
+  }
+  return groups;
+}
+function storyGroupTitle(g) {
+  if (g.role) return getTranslatedName(g.role) || g.role;
+  return g.group === "detec_interactive" ? ui("cases") : g.group;
+}
+function episodeTitle(g, e, i) {
+  if (e.name) return getTranslatedSection(e.name) || e.name;
+  return g.group === "detec_interactive" ? ui("caseN", i + 1) : ui("episodeN", i + 1);
+}
+function renderStories() {
+  const wrap = $("#stories-list");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  for (const g of sideStoryGroups()) {
+    const sec = document.createElement("section");
+    sec.className = "story-group";
+    const head = document.createElement("h2");
+    head.className = "story-group-title";
+    const read = g.entries.filter(e => progress.read?.[String(e.id)]).length;
+    head.textContent = `${storyGroupTitle(g)} · ${read}/${g.entries.length}`;
+    sec.appendChild(head);
+    const grid = document.createElement("div");
+    grid.className = "story-grid";
+    g.entries.forEach((e, i) => {
+      const b = document.createElement("button");
+      const isRead = !!progress.read?.[String(e.id)];
+      b.className = "story-card" + (isRead ? " read" : "");
+      b.dataset.id = String(e.id);
+      b.innerHTML = `<span class="story-name">${isRead ? "✓ " : ""}${esc(episodeTitle(g, e, i))}</span>` +
+        `<small class="story-meta">${esc(ui("beatsN", e.beat_count ?? e.beats?.length ?? 0))}</small>`;
+      b.onclick = () => startExtra(g.group, e.id);
+      grid.appendChild(b);
+    });
+    sec.appendChild(grid);
+    wrap.appendChild(sec);
+  }
+}
+function openStories() { renderStories(); show("view-stories"); }
+
 // ---------------------------------------------------------------- gallery / music
 function cgNames() {
   return Object.keys(data?.assets?.scene || {}).filter(n => n.startsWith("icon_cg_")).sort();
@@ -1045,17 +1168,21 @@ function renderCgGallery() {
     b.className = "cg-card";
     b.dataset.name = name;
     b.innerHTML = `<div class="cg-thumb" style="background-image:url(${assetUrl("scene", name)})"></div>` +
-      `<span class="cg-label">${esc(name)}</span>`;
+      `<span class="cg-label">${esc(cgLabel(name))}</span>`;
     b.onclick = () => openLightbox(name);
     grid.appendChild(b);
   }
+}
+function cgLabel(name) {
+  const m = /^icon_cg_(\d+)$/.exec(name);
+  return m ? `CG #${m[1]}` : name;
 }
 function openLightbox(name) {
   const names = cgNames();
   if (!names.length) return;
   lightboxIdx = Math.max(0, names.indexOf(name));
   $("#lightbox-img").src = assetUrl("scene", names[lightboxIdx]);
-  $("#lightbox-caption").textContent = names[lightboxIdx];
+  $("#lightbox-caption").textContent = cgLabel(names[lightboxIdx]);
   $("#lightbox").classList.remove("hidden");
 }
 function stepLightbox(dir) {
@@ -1145,7 +1272,9 @@ function renderBacklog(filter = "") {
   });
   for (const e of entries) {
     const div = document.createElement("div");
-    div.className = "entry";
+    div.className = "entry clickable";
+    div.title = ui("jumpBack");
+    div.onclick = () => jumpToBeat(e.id);
     const name = document.createElement("b");
     name.textContent = getTranslatedName(e.name) ?? ui("narration");
     div.appendChild(name);
@@ -1168,6 +1297,25 @@ function openBacklog() {
   if (s) s.value = "";
   renderBacklog("");
   $("#backlog").classList.remove("hidden");
+}
+function jumpToBeat(id) {
+  if (!player) return;
+  const at = player.chain.indexOf(id);
+  if (at < 0) return;
+  player.stopWait();
+  player.idx = at;
+  player.renderBeat();
+  $("#backlog")?.classList.add("hidden");
+}
+function replayVoice() {
+  if (!player) return;
+  const v = player.beat?.voice;
+  if (!v) return;
+  const a = $("#voice-audio");
+  if (!a) return;
+  a.src = assetUrl("voice", v);
+  a.volume = settings.voice;
+  a.play().catch(() => {});
 }
 function toast(msg) {
   const t = $("#toast");
@@ -1250,9 +1398,9 @@ const UI = {
   cgs:         { zh: "CG 鑑賞", en: "CGs", jp: "CG" },
   music:       { zh: "音樂", en: "Music", jp: "音楽" },
   helpTitle:   { zh: "操作說明", en: "Controls", jp: "操作説明" },
-  helpBody:    { zh: "Space / Enter：前進　Backspace：後退\nA：自動　S：略過　L：記錄　H：隱藏介面\nF：全螢幕　Esc：選單\n手機：點擊前進；左右滑動前進／後退；上滑開啟記錄；下滑隱藏介面",
-                 en: "Space / Enter: advance   Backspace: back\nA: auto   S: skip   L: log   H: hide UI\nF: fullscreen   Esc: menu\nTouch: tap to advance; swipe left/right to advance/back; swipe up for backlog; swipe down to hide UI",
-                 jp: "Space / Enter：進む　Backspace：戻る\nA：オート　S：スキップ　L：ログ　H：UIを隠す\nF：全画面　Esc：メニュー\nタッチ：タップで進む／左右スワイプで進む・戻る／上スワイプでログ／下スワイプでUIを隠す" },
+  helpBody:    { zh: "Space / Enter／→：前進　Backspace／←：後退　V：重播語音\nA：自動　S：略過　L：記錄　H：隱藏介面　F：全螢幕\nEsc：選單　?：說明　點擊記錄可跳回該句\n手機：點擊前進；左右滑動前進／後退；上滑開啟記錄；下滑隱藏介面",
+                 en: "Space / Enter / →: advance   Backspace / ←: back   V: replay voice\nA: auto   S: skip   L: log   H: hide UI   F: fullscreen\nEsc: menu   ?: help   Click a backlog line to jump back\nTouch: tap to advance; swipe left/right to advance/back; swipe up for backlog; swipe down to hide UI",
+                 jp: "Space / Enter／→：進む　Backspace／←：戻る　V：ボイス再生\nA：オート　S：スキップ　L：ログ　H：UIを隠す　F：全画面\nEsc：メニュー　?：ヘルプ　ログ行をクリックで戻る\nタッチ：タップで進む／左右スワイプで進む・戻る／上スワイプでログ／下スワイプでUIを隠す" },
   volBgm:      { zh: "BGM 音量", en: "BGM volume", jp: "BGM 音量" },
   volVoice:    { zh: "語音音量", en: "Voice volume", jp: "ボイス音量" },
   volSfx:      { zh: "音效音量", en: "SFX volume", jp: "効果音音量" },
@@ -1263,6 +1411,22 @@ const UI = {
   search:      { zh: "搜尋…", en: "Search…", jp: "検索…" },
   noResults:   { zh: "沒有符合的記錄", en: "No matching entries", jp: "該当なし" },
   nextSegment: { zh: "下一段：{0}", en: "Next: {0}", jp: "次へ：{0}" },
+  sideStories: { zh: "支線故事", en: "Side Stories", jp: "サイドストーリー" },
+  cases:       { zh: "偵探事件", en: "Detective Cases", jp: "探偵事件" },
+  caseN:       { zh: "事件 {0}", en: "Case {0}", jp: "事件 {0}" },
+  episodeN:    { zh: "第 {0} 話", en: "Episode {0}", jp: "第{0}話" },
+  beatsN:      { zh: "{0} 段", en: "{0} beats", jp: "{0} ビート" },
+  autoAdvance: { zh: "自動接續下一段", en: "Auto-advance to next segment", jp: "次のセグメントへ自動進行" },
+  saveSlot:    { zh: "存檔欄位", en: "Save slot", jp: "セーブスロット" },
+  exportSave:  { zh: "匯出存檔", en: "Export save", jp: "セーブを書き出す" },
+  importSave:  { zh: "匯入存檔", en: "Import save", jp: "セーブを読み込む" },
+  deleteSave:  { zh: "刪除此欄位", en: "Delete slot", jp: "スロットを削除" },
+  slotEmpty:   { zh: "(空)", en: "(empty)", jp: "（空）" },
+  exported:    { zh: "已匯出存檔", en: "Save exported", jp: "セーブを書き出しました" },
+  deleted:     { zh: "已刪除存檔", en: "Save deleted", jp: "セーブを削除しました" },
+  badSave:     { zh: "無效的存檔檔案", en: "Invalid save file", jp: "無効なセーブファイル" },
+  beatN:       { zh: "第 {0} 句", en: "beat {0}", jp: "{0} 番目" },
+  jumpBack:    { zh: "跳回此句", en: "Jump back to this line", jp: "この行へ戻る" },
 };
 
 function ui(key, ...args) {
@@ -1285,9 +1449,32 @@ function applyUiLang() {
   if (bs) bs.placeholder = ui("search");
 }
 function esc(s) { const A = String.fromCharCode(38); return String(s).replace(/&/g, A + "amp;").replace(/</g, A + "lt;").replace(/>/g, A + "gt;").replace(/"/g, A + "quot;"); }
+function slotSummary() {
+  const save = store.load(currentSlot);
+  if (!save?.session) return ui("slotEmpty");
+  const s = save.session;
+  if (!data) return String(s.id ?? "");
+  let label = String(s.id ?? "");
+  if (s.kind === "section") {
+    const sec = data.chapters.sections?.[String(s.id)];
+    if (sec) label = getTranslatedSection(sec.name) || sec.name || label;
+  } else {
+    const e = (data.chapters.extra_stories?.[s.group] ?? []).find(x => x.id === s.id);
+    if (e) label = e.name ? (getTranslatedSection(e.name) || e.name) : label;
+  }
+  const when = save.at ? new Date(save.at).toLocaleString() : "";
+  return `${label} · ${ui("beatN", (save.idx ?? 0) + 1)} · ${when}`;
+}
+function updateSlotUI() {
+  const sel = $("#save-slot");
+  if (sel) sel.value = String(currentSlot);
+  const info = $("#save-slot-info");
+  if (info) info.textContent = slotSummary();
+}
 function saveGame() {
   if (!player || !session) return toast(ui("noSession"));
-  store.save({ session, idx: player.idx, at: Date.now() });
+  store.save({ session, idx: player.idx, beatId: player.beat?.id ?? null, at: Date.now() });
+  updateSlotUI();
   toast(ui("saved"));
 }
 function loadGame() {
@@ -1303,9 +1490,42 @@ function loadGame() {
   }
   if (!chain?.length) return toast(ui("emptyChain"));
   session = s;
-  playChain(chain, chain[Math.min(save.idx ?? 0, chain.length - 1)]);
+  const startBeat = (save.beatId != null && chain.includes(save.beatId))
+    ? save.beatId : chain[Math.min(save.idx ?? 0, chain.length - 1)];
+  playChain(chain, startBeat);
   $("#menu").classList.add("hidden");
+  updateSlotUI();
   toast(ui("loaded"));
+}
+function exportSave() {
+  const save = store.load();
+  if (!save?.session) return toast(ui("noSave"));
+  try {
+    const blob = new Blob([JSON.stringify(save, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `re-infinite-save-slot${currentSlot}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch {} }, 2000);
+    toast(ui("exported"));
+  } catch { toast(ui("noSave")); }
+}
+function deleteSlot() {
+  store.remove();
+  updateSlotUI();
+  toast(ui("deleted"));
+}
+async function importSaveFile(file) {
+  if (!file) return;
+  try {
+    const save = JSON.parse(await file.text());
+    if (!save?.session) return toast(ui("badSave"));
+    store.save(save);
+    updateSlotUI();
+    toast(ui("loaded"));
+  } catch { toast(ui("badSave")); }
 }
 // ---------------------------------------------------------------- wiring
 $("#btn-auto").onclick = () => { if (player) { player.auto = !player.auto; updateAutoSkipButtons(); } };
@@ -1405,6 +1625,27 @@ if (textSizeSel) textSizeSel.onchange = (e) => {
 };
 applySettings();
 
+// ---- side stories / saves extras
+$("#btn-stories").onclick = openStories;
+$("#stories-back").onclick = () => { show("view-library"); renderLibrary(); };
+const slotSel = $("#save-slot");
+if (slotSel) slotSel.onchange = (e) => {
+  currentSlot = e.target.value;
+  try { localStorage.setItem("re0-story/slot", currentSlot); } catch {}
+  updateSlotUI();
+};
+$("#menu-export").onclick = exportSave;
+$("#menu-delete").onclick = deleteSlot;
+$("#menu-import").onclick = () => $("#import-file").click();
+const importFile = $("#import-file");
+if (importFile) importFile.onchange = (e) => importSaveFile(e.target?.files?.[0]);
+const autoAdvCb = $("#setting-auto-advance");
+if (autoAdvCb) autoAdvCb.onchange = (e) => {
+  settings.autoAdvance = !!e.target.checked;
+  persistSettings();
+};
+updateSlotUI();
+
 // ---- gallery / music / lightbox / help / continue / backlog search
 $("#btn-gallery").onclick = openGallery;
 $("#gallery-back").onclick = () => { show("view-library"); renderLibrary(); };
@@ -1428,14 +1669,17 @@ window.addEventListener("keydown", (e) => {
     $("#backlog").classList.add("hidden");
     for (const id of ["#help", "#settings", "#lightbox"]) $(id).classList.add("hidden");
     if (overlayOpen) $("#menu").classList.add("hidden");
-    else $("#menu").classList.remove("hidden");
+    else { updateSlotUI(); $("#menu").classList.remove("hidden"); }
     e.preventDefault();
     return;
   }
   if (overlayOpen) return;
   switch (e.key) {
     case " ": case "Enter": player?.advance(); e.preventDefault(); break;
+    case "ArrowRight": player?.advance(); e.preventDefault(); break;
+    case "ArrowLeft": player?.back(); e.preventDefault(); break;
     case "Backspace": player?.back(); e.preventDefault(); break;
+    case "v": case "V": replayVoice(); break;
     case "a": case "A": $("#btn-auto").click(); break;
     case "s": case "S": $("#btn-skip").click(); break;
     case "l": case "L": openBacklog(); break;
@@ -1473,5 +1717,8 @@ window.__re0story = {
   startSection, startExtra, setLanguage, playChain,
   getTranslatedLine, getTranslatedName, getTranslatedChapter, getTranslatedSection,
   applySettings, openGallery, renderBacklog, openBacklog,
-  nextSectionId, nextExtraId,
+  nextSectionId, nextExtraId, nextChapterFirstSection,
+  openStories, renderStories, updateSlotUI, saveGame, loadGame, deleteSlot,
+  jumpToBeat, replayVoice,
+  get slot() { return currentSlot; },
 };
