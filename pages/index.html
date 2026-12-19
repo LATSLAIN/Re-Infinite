@@ -25,6 +25,7 @@
     </p>
     <div class="cta">
       <a class="btn primary" href="#setup">Get started</a>
+      <a class="btn" href="./viewer/">Try in your browser</a>
       <a class="btn" href="https://github.com/LATSLAIN/Re-Infinite">View on GitHub</a>
     </div>
     <p class="fineprint">
@@ -119,13 +120,13 @@
         <article class="feature">
           <h3>Side Stories browser</h3>
           <p>All 165 character episodes and 4 detective cases, grouped by character
-             with read markers and auto-continuation.</p>
+             with the game's own episode art, read markers and auto-continuation.</p>
         </article>
         <article class="feature">
           <h3>Backlog &amp; controls</h3>
-          <p>Searchable backlog with click-to-jump, three save slots with
-             export / import, hide-UI mode, fullscreen and a
-             controls reference on <code>?</code>.</p>
+          <p>Searchable backlog with click-to-jump, global search across every
+             line in the story, three save slots plus a full backup export,
+             hide-UI mode, fullscreen and a controls reference on <code>?</code>.</p>
         </article>
         <article class="feature">
           <h3>Installable &amp; offline</h3>
@@ -143,27 +144,46 @@
 
   <section class="section">
     <div class="wrap">
+      <h2>Try it online</h2>
+      <p class="section-lead">The full viewer runs in your browser — no install, no upload.
+         This page hosts no game media, so bring the <code>assets/</code> folder the
+         launcher extracted and the story plays straight from your disk.</p>
+      <div class="cta">
+        <a class="btn primary" href="./viewer/">Open the viewer</a>
+        <a class="btn" href="https://github.com/LATSLAIN/Re-Infinite/releases">Get the launcher</a>
+      </div>
+      <p class="fineprint left">Files you pick are read locally by the browser and never
+         leave the page. Everything else (text, UI, offline cache) works without them.</p>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
       <h2>Supported game files</h2>
       <p class="section-lead">The launcher reads story bundles straight out of the archive — nothing to unzip by hand.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Your copy</th><th>Format</th><th>What it provides</th></tr></thead>
           <tbody>
-            <tr><td>Chinese / TW client 2.x</td><td><code>.apk</code></td><td>backgrounds, portraits, voice, BGM, SFX, chapter art</td></tr>
-            <tr><td>TW/JP bundle</td><td><code>.xapk</code> / <code>.obb</code></td><td>reads the OBB archive directly (no 2 GB extraction)</td></tr>
+            <tr><td>Chinese client 2.1.8</td><td><code>.apk</code></td><td>full media — reference build, sha256-verified</td></tr>
+            <tr><td>Japanese client 1.1.2</td><td><code>.xapk</code></td><td>partial (older build), voice included</td></tr>
+            <tr><td>TW client 2.2.0</td><td><code>.xapk</code></td><td>full visuals — this archive ships no audio</td></tr>
+            <tr><td>Korean / bilibili</td><td><code>.obb</code></td><td>config-only — the launcher points you at the APK instead</td></tr>
             <tr><td>Extracted install</td><td>folder of <code>*.bundle</code></td><td>any of the above asset kinds found in the folder</td></tr>
           </tbody>
         </table>
       </div>
       <p class="fineprint left">
-        Extracted media is written to <code>assets/</code> next to the viewer and is
-        resumable — delete the folder to start clean. Anything missing from your build
-        simply renders without media; the launcher reports exact counts.
+        Known builds are sha256-verified locally before extraction (hashes never leave
+        your machine); unrecognized builds proceed best-effort so future game versions
+        keep working. Extracted media is written to <code>assets/</code> next to the
+        viewer and is resumable — delete the folder to start clean. Anything missing
+        from your build simply renders without media; the launcher reports exact counts.
       </p>
     </div>
   </section>
 
-  <section class="section alt">
+  <section class="section">
     <div class="wrap">
       <h2>Controls</h2>
       <div class="controls-grid">
@@ -192,7 +212,7 @@
     </div>
   </section>
 
-  <section class="section">
+  <section class="section alt">
     <div class="wrap">
       <h2>FAQ</h2>
       <div class="faq">
@@ -217,6 +237,36 @@
           <p>No. This is a non-commercial fan project. <em>Re:Zero − Starting Life in Another
              World: INFINITY</em> and its assets belong to their respective rights holders.</p>
         </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>Changelog</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Version</th><th>Date</th><th>Highlights</th></tr></thead>
+          <tbody>
+            <tr><td><strong>v1.3.0</strong></td><td>2026-12-19</td><td>
+              sha256 verification of known game builds with per-client compatibility
+              reports · side-story section art from the game · voice-synced
+              auto-advance · global dialogue search with jump-to-line · full backup
+              export/import · accessibility pass · online viewer demo ·
+              the macOS build returns
+            </td></tr>
+            <tr><td>v1.2.0</td><td>2026-12-18</td><td>
+              Side Stories browser (169 episodes) · three save slots with
+              export/import · reading QoL (auto toggle, voice replay, backlog jump,
+              next-chapter flow) · PWA offline shell · side-story titles and role
+              names in English and Japanese
+            </td></tr>
+            <tr><td>v1.1.0</td><td>2026-12-14</td><td>
+              auto-advance, feature pack, no-arg startup, standalone executables
+            </td></tr>
+            <tr><td>v1.0.0</td><td>2026-12-12</td><td>first public release</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </section>

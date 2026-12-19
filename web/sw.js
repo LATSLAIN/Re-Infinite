@@ -1,11 +1,13 @@
 // Re:Zero INFINITY Story Viewer — service worker (app shell offline cache).
-// Media under /assets/ is intentionally NOT cached (large, user-extracted).
-const CACHE = "re0-story-shell-v8";
+// Media under .../assets/ is intentionally NOT cached (large, user-extracted).
+// Paths are relative so the same worker works at / (local) and /viewer/ (Pages).
+const CACHE = "re0-story-shell-v9";
 const SHELL = [
-  "/", "/styles.css", "/js/app.js", "/js/player.js",
-  "/data/beats.json", "/data/chapters.json", "/data/assets.json",
-  "/data/i18n/zh.json", "/data/i18n/en.json", "/data/i18n/jp.json",
-  "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png",
+  "./", "./styles.css", "./js/app.js", "./js/player.js",
+  "./data/beats.json", "./data/chapters.json", "./data/assets.json",
+  "./data/version.json",
+  "./data/i18n/zh.json", "./data/i18n/en.json", "./data/i18n/jp.json",
+  "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",
 ];
 
 self.addEventListener("install", (e) => {
@@ -27,7 +29,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/assets/")) return; // user media: network only
+  if (url.pathname.includes("/assets/")) return; // user media: network only
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
@@ -41,7 +43,7 @@ self.addEventListener("fetch", (e) => {
       const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;
       if (req.mode === "navigate") {
-        const shell = await cache.match("/");
+        const shell = await cache.match("./");
         if (shell) return shell;
       }
       throw err;

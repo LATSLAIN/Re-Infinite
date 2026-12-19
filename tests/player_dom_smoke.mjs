@@ -111,7 +111,7 @@ const artUrls = [...document.querySelector("#chapters-grid").children,
     const m = h.match(/class="card-art-img"[^>]*src="([^"]+)"/) || h.match(/src="([^"]+)"/) || h.match(/url\(([^)]*)\)/);
     return m ? m[1] : null;
   });
-const artOk = artUrls.length === 17 && artUrls.every(u => u && u.startsWith("/assets/"));
+const artOk = artUrls.length === 17 && artUrls.every(u => u && /^assets\//.test(u));
 check("all 17 chapter cards have artwork", artOk, `${artUrls.filter(Boolean).length}/17`);
 
 // --- events strip has an arc title that follows the active / hovered card ---
@@ -387,6 +387,23 @@ if (hits.length) {
 check("search UI in markup",
   htmlSrc.includes('id="btn-search"') && htmlSrc.includes('id="global-search-input"')
     && htmlSrc.includes('id="search-results"'));
+
+// --- relative URLs + bring-your-own assets (web demo) ---------------------
+check("assetUrl is relative (Pages-safe)",
+  hook.assetUrl("scene", "story_bg0001") === "assets/scene/story_bg0001.png"
+    && hook.assetUrl("portrait", "story_emilia") === "assets/portrait/story_emilia%230.png"
+    && hook.assetUrl("voice", "voice_test") === "assets/voice/voice_test.ogg"
+    && hook.assetUrl("section_icon", "love_bb_ZhuanShuJuQing_01")
+       === "assets/section_icon/love_bb_ZhuanShuJuQing_01.png",
+  hook.assetUrl("scene", "story_bg0001"));
+hook.registerByo([["scene/byo_probe.png", new Blob(["x"])]]);
+const byoU = hook.assetUrl("scene", "byo_probe");
+check("BYO file overrides the network path", byoU.startsWith("blob:"), byoU);
+check("BYO picker + relative refs in markup",
+  htmlSrc.includes('id="byo"') && htmlSrc.includes("webkitdirectory")
+    && htmlSrc.includes('href="manifest.webmanifest"')
+    && htmlSrc.includes('href="styles.css"')
+    && htmlSrc.includes('src="js/app.js'));
 
 // --- Side Story titles follow the active language (official JP / hand EN) ---
 const storyText = () => (document.querySelector("#stories-list")?.children || []).map(sec =>

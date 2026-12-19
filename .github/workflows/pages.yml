@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'pages/**'
+      - 'web/**'
+      - 'data/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -25,6 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Stage viewer build (no game assets — users bring their own)
+        run: |
+          mkdir -p pages/viewer/data
+          cp -r web/. pages/viewer/
+          cp -r data/. pages/viewer/data/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

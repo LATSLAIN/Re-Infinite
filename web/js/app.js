@@ -130,7 +130,7 @@ function resumeAuto() {
 // One pack per language (tools/extract_i18n.py):
 //   { lines: {beatId: text}, names: {key: name}, chapters: {...}, sections: {...} }
 // zh is the source of truth and always loaded; jp/en load on demand.
-const PACK_URL = { zh: "/data/i18n/zh.json", jp: "/data/i18n/jp.json", en: "/data/i18n/en.json" };
+const PACK_URL = { zh: "data/i18n/zh.json", jp: "data/i18n/jp.json", en: "data/i18n/en.json" };
 // Missing entries fall back down this chain, so a JP beat added after the JP
 // build (or an untranslated EN line) still renders — just not in that language.
 const LANG_FALLBACK = ["zh", "en", "jp"];
@@ -195,10 +195,10 @@ async function boot() {
   try {
     console.log("[boot] loading data...");
     const [beats, chapters, assets, version] = await Promise.all([
-      store.json("/data/beats.json"),
-      store.json("/data/chapters.json"),
-      store.json("/data/assets.json"),
-      store.json("/data/version.json").catch(() => null),
+      store.json("data/beats.json"),
+      store.json("data/chapters.json"),
+      store.json("data/assets.json"),
+      store.json("data/version.json").catch(() => null),
     ]);
     if (version?.version) {
       const tag = $("#version-tag");
@@ -283,10 +283,11 @@ async function boot() {
     const save = store.load();
     if (save?.session && !linkSection) toast(ui("saveFound", save.session.id));
     window.__bootDone = true;
+    probeLocalAssets();
     try {
       if (typeof navigator !== "undefined" && "serviceWorker" in navigator
           && typeof location !== "undefined" && /^https?:$/.test(location.protocol)) {
-        navigator.serviceWorker.register("/sw.js").catch(() => {});
+        navigator.serviceWorker.register("sw.js").catch(() => {});
       }
     } catch {}
   } catch (err) {
@@ -305,15 +306,15 @@ function chapterProgress(chapter) {
 }
 
 function chapterArtUrl(chapter) {
-  if (chapter.chapter_icon) return "/assets/chapter_icon/" + chapter.chapter_icon + ".png";
+  if (chapter.chapter_icon) return "assets/chapter_icon/" + chapter.chapter_icon + ".png";
   const sceneAssets = data.assets?.scene || {};
   for (const sid of chapter.section_ids || []) {
     const order = data.chapters.sections?.[String(sid)]?.chains?.story?.order;
     if (!order?.length) continue;
     const scene = data.beats?.[String(order[0])]?.scene;
-    if (scene && sceneAssets[scene]) return "/assets/scene/" + scene + ".png";
+    if (scene && sceneAssets[scene]) return "assets/scene/" + scene + ".png";
   }
-  return "/assets/chapter_icon/story_none.png";
+  return "assets/chapter_icon/story_none.png";
 }
 
 function renderLibrary() {
@@ -359,7 +360,7 @@ function renderLibrary() {
     btn.dataset.cid = String(cid);
     btn.innerHTML = '<div class="card-art"><img class="card-art-img" ' +
         'src="' + (iconUrl || "") + '" alt="" loading="lazy" ' +
-        'onerror="this.onerror=null;this.src=\'/assets/chapter_icon/story_none.png\'"></div>' +
+        'onerror="this.onerror=null;this.src=\'assets/chapter_icon/story_none.png\'"></div>' +
       '<div class="chapter-info">' +
         '<h3 class="chapter-title">' + esc(titleEn) + '</h3>' +
         (subtitle ? '<p class="chapter-subtitle">' + esc(subtitle) + '</p>' : '') +
@@ -397,7 +398,7 @@ function renderLibrary() {
       evtBtn.dataset.cid = String(cid);
       evtBtn.innerHTML = '<div class="card-art"><img class="card-art-img" ' +
         'src="' + (iconUrl || "") + '" alt="" loading="lazy" ' +
-        'onerror="this.onerror=null;this.src=\'/assets/chapter_icon/story_none.png\'"></div>' +
+        'onerror="this.onerror=null;this.src=\'assets/chapter_icon/story_none.png\'"></div>' +
         '<div class="chapter-info">' +
           '<h3 class="chapter-title">' + esc(titleEn) + '</h3>' +
           (subtitle ? '<p class="chapter-subtitle">' + esc(subtitle) + '</p>' : '') +
@@ -702,17 +703,39 @@ function playChain(chain, fromBeat) {
   updateAutoSkipButtons();
 }
 // Asset URL helpers
+// --- Bring-your-own assets (web demo): user-picked local files keyed by
+// their path under assets/ (e.g. "scene/story_x.png"). When present the
+// object URL wins over the network path — this is how the GitHub Pages
+// build plays media the site cannot host.
+const byoFiles = new Map();   // rel path -> File/Blob
+const byoUrls = new Map();    // rel path -> object URL
+function registerByo(entries) {
+  for (const [rel, file] of entries) byoFiles.set(rel, file);
+}
+function byoUrl(rel) {
+  const f = byoFiles.get(rel);
+  if (!f) return null;
+  let u = byoUrls.get(rel);
+  if (!u) {
+    try { u = URL.createObjectURL(f); } catch { return null; }
+    byoUrls.set(rel, u);
+  }
+  return u;
+}
+
 function assetUrl(kind, name) {
   if (!name) return "";
-  const base = "/assets";
-  if (kind === "portrait") return `${base}/portrait/${encodeURIComponent(name)}%230.png`;
-  if (kind === "scene") return `${base}/scene/${encodeURIComponent(name)}.png`;
-  if (kind === "voice") return `${base}/voice/${encodeURIComponent(name)}.ogg`;
-  if (kind === "bgm") return `${base}/bgm/${encodeURIComponent(name)}.ogg`;
-  if (kind === "sound") return `${base}/sound/${encodeURIComponent(name)}.ogg`;
-  if (kind === "chapter_icon") return `${base}/chapter_icon/${encodeURIComponent(name)}.png`;
-  if (kind === "section_icon") return `${base}/section_icon/${encodeURIComponent(name)}.png`;
-  return "";
+  let rel = "";
+  if (kind === "portrait") rel = `portrait/${name}#0.png`;
+  else if (kind === "scene") rel = `scene/${name}.png`;
+  else if (kind === "voice" || kind === "bgm" || kind === "sound") rel = `${kind}/${name}.ogg`;
+  else if (kind === "chapter_icon") rel = `chapter_icon/${name}.png`;
+  else if (kind === "section_icon") rel = `section_icon/${name}.png`;
+  else return "";
+  const local = byoUrl(rel);
+  if (local) return local;
+  // relative, so the viewer works at / (local) and /viewer/ (GitHub Pages)
+  return "assets/" + rel.split("/").map(encodeURIComponent).join("/");
 }
 // Hidden/broken background images (missing scene files) hide themselves so the
 // stage's own gradient shows instead of a broken-image icon.
@@ -1457,6 +1480,16 @@ function openSearch() {
   try { input?.focus?.(); } catch {}
 }
 function closeSearch() { $("#search")?.classList.add("hidden"); }
+
+// --- Bring-your-own assets: the Pages build has no /assets (gitignored),
+// so it offers a folder picker for the media the launcher extracted.
+async function probeLocalAssets() {
+  try {
+    const r = await fetch("assets/chapter_icon/story_none.png");
+    if (r && r.ok) return;
+  } catch {}
+  $("#byo")?.classList.remove("hidden");
+}
 function jumpToBeat(id) {
   if (!player) return;
   const at = player.chain.indexOf(id);
@@ -1586,6 +1619,13 @@ const UI = {
   searchTitle: { zh: "全文搜尋", en: "Search all dialogue", jp: "全文検索" },
   searchPh:    { zh: "搜尋每一句台詞…", en: "Search every line…", jp: "すべての台詞を検索…" },
   searchEmpty: { zh: "輸入至少 2 個字開始搜尋", en: "Type at least 2 characters", jp: "2 文字以上入力してください" },
+  byoTitle:    { zh: "載入你的遊戲素材", en: "Load your game assets", jp: "ゲーム素材を読み込む" },
+  byoBody:     { zh: "這個線上版本不附帶遊戲媒體。請用啟動器解出你自己的遊戲檔案，然後在此選擇 assets 資料夾。",
+                 en: "This online build ships no game media. Extract your copy of the game with the launcher, then pick its assets folder here.",
+                 jp: "このオンライン版にはゲームメディアが含まれません。ランチャーで自分のゲームを展開し、assets フォルダを選択してください。" },
+  byoPick:     { zh: "選擇 assets 資料夾…", en: "Choose assets folder…", jp: "assets フォルダを選択…" },
+  byoLoaded:   { zh: "已載入素材", en: "files loaded", jp: "ファイルを読み込みました" },
+  byoReady:    { zh: "素材已載入，可以開始閱讀", en: "Assets loaded — enjoy the story", jp: "素材を読み込みました" },
   deleteSave:  { zh: "刪除此欄位", en: "Delete slot", jp: "スロットを削除" },
   slotEmpty:   { zh: "(空)", en: "(empty)", jp: "（空）" },
   exported:    { zh: "已匯出存檔", en: "Save exported", jp: "セーブを書き出しました" },
@@ -1830,6 +1870,28 @@ if (globalSearchInput) {
     if (e.key === "Enter") $("#search-results")?.children?.[0]?.click?.();
   };
 }
+// bring-your-own assets (web demo / Pages build)
+$("#byo-pick").onclick = () => $("#byo-input").click();
+$("[data-close-byo]").onclick = () => $("#byo").classList.add("hidden");
+const byoInput = $("#byo-input");
+if (byoInput) byoInput.onchange = (e) => {
+  const files = e.target?.files || [];
+  let n = 0;
+  for (const f of files) {
+    const path = f.webkitRelativePath || f.name || "";
+    const m = path.match(/(?:^|\/)(scene|portrait|voice|bgm|sound|chapter_icon|section_icon)\/(.+)$/);
+    if (!m) continue;
+    byoFiles.set(`${m[1]}/${m[2]}`, f);
+    n += 1;
+  }
+  const status = $("#byo-status");
+  if (status) status.textContent = `${ui("byoLoaded")}: ${n}`;
+  if (n > 0) {
+    $("#byo")?.classList.add("hidden");
+    renderLibrary();
+    toast(ui("byoReady"));
+  }
+};
 $("[data-close-menu]").onclick = () => $("#menu").classList.add("hidden");
 $("#speed-select").onchange = (e) => {
   if (!player) return;
@@ -1965,6 +2027,7 @@ window.__re0story = {
   nextSectionId, nextExtraId, nextChapterFirstSection,
   openStories, renderStories, updateSlotUI, saveGame, loadGame, deleteSlot,
   openSearch, globalSearch, jumpToLocation, locationLabel,
+  assetUrl, registerByo,
   jumpToBeat, replayVoice, autoDelay,
   buildBackup, applyBackup, exportBackup, importBackupFile,
   get slot() { return currentSlot; },

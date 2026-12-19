@@ -6,8 +6,8 @@
 <title>Re:Zero INFINITY — Story Viewer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0d12'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23e8c766'%3E%E2%97%86%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b0d12">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
 <script>
   // Debug/screenshot aid: with ?shot=1, hold the load event until boot() has
   // finished rendering (a pending <img> keeps load from firing).
@@ -167,6 +167,16 @@
     </div>
   </div>
 
+  <div id="byo" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="panel search-panel">
+      <header><h2 data-i18n="byoTitle">Load your game assets</h2><button data-close-byo>✕</button></header>
+      <p class="hint" data-i18n="byoBody">This online build ships no game media. Extract your copy of the game with the launcher, then pick its assets folder here.</p>
+      <button id="byo-pick" data-i18n="byoPick">Choose assets folder…</button>
+      <input id="byo-input" type="file" webkitdirectory multiple class="hidden">
+      <p id="byo-status" class="hint"></p>
+    </div>
+  </div>
+
   <div id="menu" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="panel">
       <header><h2 data-i18n="menu">Menu</h2><button data-close-menu>✕</button></header>
@@ -257,6 +267,6 @@
   <audio id="music-audio" loop preload="auto"></audio>
 
 </div>
-<script type="module" src="/js/app.js?v=15"></script>
+<script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>
