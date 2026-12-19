@@ -267,6 +267,75 @@ def drop_stage_dirs(d: dict) -> dict:
     return {k: v for k, v in d.items() if not STAGE_DIR.match(k.strip())}
 
 
+# ------------------------------------------------------------- side stories
+SIDE_FILE = I18N / "side_titles.json"
+
+
+def load_side_hand() -> dict:
+    """Hand-maintained translations for content no client ships
+    (data/i18n/side_titles.json — see its _comment)."""
+    if not SIDE_FILE.exists():
+        return {}
+    d = json.loads(SIDE_FILE.read_text(encoding="utf-8"))
+    return {k: v for k, v in d.items() if not k.startswith("_")}
+
+
+def side_title_maps() -> tuple[dict, dict]:
+    """(ZH identity titles, ZH->JP titles) for intimacy episodes.
+
+    ZH: literal names from the TW tree. JP: the JP client keeps titles as
+    keys (data_love_section.name -> data_language_zh value), aligned on row id.
+    """
+    zh_rows = load_lua_table(CN_CONFIG / "data_role_intimacy_section.lua")
+    zh_titles = {v.get("name") for v in zh_rows.values()
+                 if isinstance(v, dict) and isinstance(v.get("name"), str)}
+    jp_rows = load_lua_table(JP_CONFIG / "data_love_section.lua")
+    jp_lang = lang_table(JP_CONFIG / "data_language_zh.lua")
+    jp_by_id: dict[int, str] = {}
+    for k, v in jp_rows.items():
+        if not isinstance(v, dict):
+            continue
+        key = v.get("name")
+        if not isinstance(key, str):
+            continue
+        val = jp_lang.get(key) if key.startswith("Data") else key
+        if val:
+            jp_by_id[int(k)] = val
+    zh2jp: dict[str, str] = {}
+    for k, v in zh_rows.items():
+        if not isinstance(v, dict):
+            continue
+        name = v.get("name")
+        jp = jp_by_id.get(int(k))
+        if isinstance(name, str) and jp:
+            zh2jp.setdefault(name, jp)
+    return {t: t for t in zh_titles}, zh2jp
+
+
+def merge_side(packs: dict) -> None:
+    """Fold side-story titles + role names into every pack.
+
+    Game data wins over hand edits for JP titles (hand only fills client
+    gaps); hand wins for role names (deliberate display overrides, e.g.
+    幼年ラム vs the collection-voice's bare ラム).
+    """
+    hand = load_side_hand()
+    zh_identity, zh2jp = side_title_maps()
+    sec = {
+        "zh": zh_identity,
+        "en": dict(hand.get("en_titles", {})),
+        "jp": {**hand.get("jp_titles", {}), **zh2jp},
+    }
+    for lang in ("en", "jp"):
+        miss = [t for t in zh_identity if t not in sec[lang]]
+        if miss:
+            print(f"[side] {lang}: {len(miss)} titles untranslated: {miss[:5]}",
+                  file=sys.stderr)
+    for lang, pack in packs.items():
+        pack.setdefault("sections", {}).update(sec.get(lang, {}))
+        pack.setdefault("names", {}).update(hand.get(f"{lang}_names", {}))
+
+
 # --------------------------------------------------------------------------- main
 def report(packs: dict[str, dict], base: dict) -> None:
     print(f"\n{'lang':4} {'lines':>8} ({'% of zh':>7})  {'names':>7}  {'chapters':>9}  {'sections':>9}")
@@ -292,6 +361,8 @@ def main(argv=None) -> int:
         packs["jp"] = build_jp(packs.get("zh") or build_zh())
     if "en" in wanted:
         packs["en"] = build_en(Path(args.trans))
+
+    merge_side(packs)
 
     base = packs.get("zh") or {"lines": {}}
     report(packs, base)

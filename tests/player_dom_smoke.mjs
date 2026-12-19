@@ -323,6 +323,29 @@ if (jumpTarget != null) {
 }
 check("replayVoice exposed", typeof hook.replayVoice === "function");
 
+// --- Side Story titles follow the active language (official JP / hand EN) ---
+const storyText = () => (document.querySelector("#stories-list")?.children || []).map(sec =>
+  [(sec.children?.[0]?.textContent || ""),
+   ...(sec.children?.[1]?.children || []).map(c => c._innerHTML || "")].join(" ")).join(" ");
+await setLang("en");
+hook.openStories();
+const enStories = storyText();
+check("side story titles in en (no CJK, game titles translated)",
+  !/[\u4e00-\u9fff]/.test(enStories) && enStories.includes("A Quiet Sleep")
+    && enStories.includes("Emilia"),
+  JSON.stringify(enStories.slice(0, 80)));
+await setLang("jp");   // view is open -> setLanguage re-renders it
+const jpStories = storyText();
+check("side story titles in jp (official game names)",
+  jpStories.includes("静かな寝顔") && jpStories.includes("エミリア")
+    && jpStories.includes("カズマ") && jpStories.includes("青年剣鬼"),
+  JSON.stringify(jpStories.slice(0, 80)));
+await setLang("zh");
+const zhStories = storyText();
+check("side story titles back in zh",
+  zhStories.includes("安靜的睡顏") && zhStories.includes("愛蜜莉雅"),
+  JSON.stringify(zhStories.slice(0, 80)));
+
 console.log("\n=== RESULTS ===");
 console.log(`${errors.length === 0 ? "ALL PASSED" : "FAILURES: " + errors.length}`);
 process.exit(errors.length > 0 ? 1 : 0);

@@ -1334,6 +1334,7 @@ async function setLanguage(lang) {
   // Every on-screen label is pack-driven, so re-render what is showing.
   renderLibrary();
   if (lastChapterId != null) renderSections(lastChapterId);
+  if (!$("#view-stories")?.classList.contains("hidden")) renderStories();
   if (!$("#view-player").classList.contains("hidden") && player) {
     const b = player.beat;
     if (b?.lines?.length) {
