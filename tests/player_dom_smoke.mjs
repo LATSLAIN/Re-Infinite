@@ -32,7 +32,10 @@ for (let i = 0; i < 12; i++) {
 }
 
 console.log("\n=== ASSERTIONS ===");
-const check = (name, ok, detail = "") => console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`);
+const check = (name, ok, detail = "") => {
+  if (!ok) errors.push(new Error(`CHECK FAILED: ${name}${detail ? " — " + detail : ""}`));
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`);
+};
 
 const chaptersGrid = $("#chapters-grid");
 check("boot completed (library rendered)", (chaptersGrid?.children?.length ?? 0) > 0, `${chaptersGrid?.children?.length ?? 0} chapter cards`);
@@ -345,6 +348,12 @@ const zhStories = storyText();
 check("side story titles back in zh",
   zhStories.includes("安靜的睡顏") && zhStories.includes("愛蜜莉雅"),
   JSON.stringify(zhStories.slice(0, 80)));
+const storyCards = [...document.querySelectorAll("#stories-list .story-group")]
+  .flatMap(sec => [...(sec.children?.[1]?.children || [])]);
+const iconCards = storyCards.filter(c => (c._innerHTML || "").includes('class="story-icon"'));
+check("side story cards carry section art (love_bb icons)",
+  iconCards.length >= 100 && iconCards.length < storyCards.length,
+  `${iconCards.length}/${storyCards.length} cards have icons`);
 
 console.log("\n=== RESULTS ===");
 console.log(`${errors.length === 0 ? "ALL PASSED" : "FAILURES: " + errors.length}`);

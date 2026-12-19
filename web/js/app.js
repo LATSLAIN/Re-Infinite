@@ -705,6 +705,7 @@ function assetUrl(kind, name) {
   if (kind === "bgm") return `${base}/bgm/${encodeURIComponent(name)}.ogg`;
   if (kind === "sound") return `${base}/sound/${encodeURIComponent(name)}.ogg`;
   if (kind === "chapter_icon") return `${base}/chapter_icon/${encodeURIComponent(name)}.png`;
+  if (kind === "section_icon") return `${base}/section_icon/${encodeURIComponent(name)}.png`;
   return "";
 }
 // Hidden/broken background images (missing scene files) hide themselves so the
@@ -1143,7 +1144,11 @@ function renderStories() {
       const isRead = !!progress.read?.[String(e.id)];
       b.className = "story-card" + (isRead ? " read" : "");
       b.dataset.id = String(e.id);
-      b.innerHTML = `<span class="story-name">${isRead ? "✓ " : ""}${esc(episodeTitle(g, e, i))}</span>` +
+      const icon = e.icon
+        ? `<img class="story-icon" src="${assetUrl("section_icon", e.icon)}" alt="" loading="lazy" onerror="this.remove()">`
+        : "";
+      b.innerHTML = icon +
+        `<span class="story-name">${isRead ? "✓ " : ""}${esc(episodeTitle(g, e, i))}</span>` +
         `<small class="story-meta">${esc(ui("beatsN", e.beat_count ?? e.beats?.length ?? 0))}</small>`;
       b.onclick = () => startExtra(g.group, e.id);
       grid.appendChild(b);

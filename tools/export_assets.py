@@ -50,6 +50,7 @@ KIND_SPEC = {
     "bgm": ("bgm", "AudioClip", ".ogg"),
     "sound": ("sound", "AudioClip", ".ogg"),
     "chapter_icon": ("chapter_icon", "Sprite", ".png"),
+    "section_icon": ("section_icon", "Sprite", ".png"),
 }
 
 # Known bundle families that contain story assets (from manual inspection)
@@ -60,6 +61,7 @@ TARGET_BUNDLE_PATTERNS = {
     "bgm": ["sounds-bgm-", "sounds-bgm_package"],
     "sound": ["sounds-"],
     "chapter_icon": ["ui-icon-chapter_entry"],
+    "section_icon": ["ui-icon-love_story_head"],
 }
 
 
@@ -153,7 +155,7 @@ def extract_kind(
                                 stats.exported += 1
                                 needed.discard(name)
                                 break
-                    elif kind in ("scene", "portrait", "chapter_icon"):
+                    elif kind in ("scene", "portrait", "chapter_icon", "section_icon"):
                         img = data.image
                         if img:
                             img.save(out_path)

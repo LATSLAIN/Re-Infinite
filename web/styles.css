@@ -702,6 +702,11 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
 }
 .story-name { font-size: .9rem; }
 .story-meta { color: var(--dim); font-size: .72rem; }
+.story-icon {
+  width: 100%; height: 64px; object-fit: cover; object-position: center;
+  border-radius: 6px; margin-bottom: 2px;
+  background: rgba(0, 0, 0, .25);
+}
 .story-card.read { border-color: rgba(140, 233, 154, .35); opacity: .86; }
 .story-card.read .story-name { color: #c9f7d0; }
 

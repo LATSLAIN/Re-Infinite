@@ -52,9 +52,10 @@ def _default_assets_dir() -> Path:
 
 ASSETS = _default_assets_dir()
 
-SPRITE_KINDS = {"scene", "portrait", "chapter_icon"}
+SPRITE_KINDS = {"scene", "portrait", "chapter_icon", "section_icon"}
 AUDIO_KINDS = {"voice", "bgm", "sound"}
-KINDS = [k for k in ["scene", "portrait", "voice", "bgm", "sound", "chapter_icon"]
+KINDS = [k for k in ["scene", "portrait", "voice", "bgm", "sound", "chapter_icon",
+                     "section_icon"]
          if k in SPRITE_KINDS or k in AUDIO_KINDS]
 
 # Bundle filenames that can contain story assets (see tools/export_assets.py).
@@ -68,6 +69,7 @@ BUNDLE_PREFIXES = (
     "ui-icon-ghostvillage_bust",
     "ui-icon-memory_bust",
     "ui-icon-love_bust",
+    "ui-icon-love_story_head",
     "ui-icon-train_role",
     "ui-icon-plot_background",
     "ui-icon-love_cg",

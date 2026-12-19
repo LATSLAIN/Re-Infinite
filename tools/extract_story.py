@@ -74,6 +74,7 @@ CONTAINER_PREFIX = {
     "voice": ["sounds"],
     "portrait": ["roles"],
     "chapter_icon": ["ui"],
+    "section_icon": ["ui-icon-love_story_head"],
     "effect": ["effects"],
 }
 
@@ -602,6 +603,9 @@ def load_extra_stories(cfg_dir: Path, beats):
                     "role_name": role_names.get(v.get("role_id")),
                     "story_id": int(sid),
                     "story_id_des": v.get("story_id_des"),
+                    # section art for the Side Stories cards
+                    # (data_role_intimacy_section.section_icon / detec icon)
+                    "icon": v.get("section_icon") or v.get("icon"),
                     "beats": w["order"],
                     "beat_count": len(w["order"]),
                     "dangling": w["dangling"],
@@ -738,6 +742,7 @@ def collect_assets(beats, chapters, ui_effects):
         "effect": {},
         "sound": {},
         "chapter_icon": {},
+        "section_icon": {},
     }
     quirks = []
 
@@ -899,6 +904,17 @@ def extract(cfg_dir: Path, out_dir: Path, asset_roots):
     structure = resolve_chapters(chapters, sections, beats)
     structure["extra_stories"] = load_extra_stories(cfg_dir, beats)
     assets, asset_quirks = collect_assets(beats, chapters, ui_effects)
+    # Section art: extra-story configs carry their own icons (not beat refs)
+    for entries in structure["extra_stories"].values():
+        for e in entries:
+            icon = e.get("icon")
+            if not icon:
+                continue
+            meta = assets["section_icon"].setdefault(
+                icon, {"refs": 0, "beats": []})
+            meta["refs"] += 1
+            if len(meta["beats"]) < MAX_SAMPLE_IDS:
+                meta["beats"].append(e["id"])
     quirks += asset_quirks
     index, disk_stats = build_disk_index(asset_roots)
 
