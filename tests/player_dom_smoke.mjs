@@ -371,6 +371,23 @@ check("overlays expose role=dialog (markup)",
   dialogOverlays >= 5 && htmlSrc.includes('id="sr-announce"'),
   `${dialogOverlays} dialogs, sr-announce: ${htmlSrc.includes('id="sr-announce"')}`);
 
+// --- global search --------------------------------------------------------
+const hits = hook.globalSearch("沒關係");
+check("global search finds lines in the active language",
+  hits.length >= 1 && hits[0].text.includes("沒關係"), `${hits.length} hits`);
+if (hits.length) {
+  const label = hook.locationLabel(hits[0].loc);
+  check("search result carries a location label",
+    label.length > 0 && !label.startsWith("#"), label);
+  const jumped = hook.jumpToLocation(hits[0].loc, hits[0].beatId);
+  check("search jump lands on the beat",
+    jumped === true && hook.player?.beat?.id === hits[0].beatId,
+    `beat ${hook.player?.beat?.id} vs ${hits[0].beatId}`);
+}
+check("search UI in markup",
+  htmlSrc.includes('id="btn-search"') && htmlSrc.includes('id="global-search-input"')
+    && htmlSrc.includes('id="search-results"'));
+
 // --- Side Story titles follow the active language (official JP / hand EN) ---
 const storyText = () => (document.querySelector("#stories-list")?.children || []).map(sec =>
   [(sec.children?.[0]?.textContent || ""),

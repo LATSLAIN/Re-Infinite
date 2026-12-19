@@ -711,6 +711,18 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
   margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08);
   color: var(--dim); font-size: .72rem; text-align: center;
 }
+.search-panel { width: min(560px, 92vw); }
+.search-results {
+  margin-top: 10px; max-height: 60vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.search-result {
+  display: flex; flex-direction: column; gap: 2px; text-align: left;
+  padding: 8px 12px; border-radius: 8px; background: var(--panel);
+}
+.search-result:hover { background: rgba(125, 211, 252, .08); }
+.result-line { font-size: .88rem; }
+.result-loc { color: var(--dim); font-size: .72rem; }
 .story-card.read { border-color: rgba(140, 233, 154, .35); opacity: .86; }
 .story-card.read .story-name { color: #c9f7d0; }
 

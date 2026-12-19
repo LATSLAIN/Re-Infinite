@@ -1343,6 +1343,120 @@ function openBacklog() {
   renderBacklog("");
   $("#backlog").classList.remove("hidden");
 }
+
+// --- Global search: find any line across chapters + side stories ---------
+let locIndex = null;   // beatId -> {kind:"section",sid} | {kind:"extra",group,id}
+function ensureLocIndex() {
+  if (locIndex) return locIndex;
+  locIndex = new Map();
+  for (const [sid, sec] of Object.entries(data?.chapters?.sections || {})) {
+    for (const key of ["story", "story_after"]) {
+      for (const bid of sec.chains?.[key]?.order || []) {
+        if (!locIndex.has(bid)) locIndex.set(bid, { kind: "section", sid: Number(sid) });
+      }
+    }
+  }
+  for (const [group, entries] of Object.entries(data?.chapters?.extra_stories || {})) {
+    for (const e of entries) {
+      for (const bid of e.beats || []) {
+        if (!locIndex.has(bid)) locIndex.set(bid, { kind: "extra", group, id: e.id });
+      }
+    }
+  }
+  return locIndex;
+}
+
+/** Search every beat's lines in the active language (content is hydrated). */
+function globalSearch(q, limit = 50) {
+  const query = String(q || "").trim().toLowerCase();
+  if (query.length < 2 || !data?.beats) return [];
+  const idx = ensureLocIndex();
+  const out = [];
+  for (const [key, beat] of Object.entries(data.beats)) {
+    if (out.length >= limit) break;
+    if (!Array.isArray(beat.content)) continue;          // numeric wait beat
+    const hit = beat.content.findIndex(
+      l => typeof l === "string" && l.toLowerCase().includes(query));
+    if (hit < 0) continue;
+    const bid = Number(key);
+    const loc = idx.get(bid);
+    if (!loc) continue;
+    out.push({ beatId: bid, lineIdx: hit, text: beat.content[hit], loc });
+  }
+  return out;
+}
+
+function locationLabel(loc) {
+  if (loc.kind === "section") {
+    const sec = data.chapters.sections?.[loc.sid];
+    const ch = sec ? data.chapters.chapters?.[sec.chapter_id] : null;
+    const chap = ch ? getTranslatedChapter(ch.chapter_text) : "";
+    const sect = sec?.name ? getTranslatedSection(sec.name) : "";
+    return [chap, sect].filter(Boolean).join(" · ") || `#${loc.sid}`;
+  }
+  const g = sideStoryGroups().find(x => x.group === loc.group);
+  const i = g ? g.entries.findIndex(e => e.id === loc.id) : -1;
+  if (!g || i < 0) return `#${loc.id}`;
+  return `${storyGroupTitle(g)} · ${episodeTitle(g, g.entries[i], i)}`;
+}
+
+/** Start the chain that owns the beat, right at that beat. */
+function jumpToLocation(loc, beatId) {
+  if (!loc) return false;
+  if (loc.kind === "section") {
+    const sec = data.chapters.sections?.[loc.sid];
+    const orders = [sec?.chains?.story?.order, sec?.chains?.story_after?.order]
+      .filter(o => Array.isArray(o) && o.includes(beatId));
+    if (!orders.length) return false;
+    session = { kind: "section", id: loc.sid };
+    playChain(orders[0], beatId);
+    return true;
+  }
+  const e = (data.chapters.extra_stories?.[loc.group] ?? []).find(x => x.id === loc.id);
+  if (!e || !Array.isArray(e.beats) || !e.beats.includes(beatId)) return false;
+  session = { kind: "extra", group: loc.group, id: loc.id };
+  playChain(e.beats, beatId);
+  return true;
+}
+
+function renderSearchResults(results) {
+  const box = $("#search-results");
+  if (!box) return;
+  box.innerHTML = "";
+  if (!results.length) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = ui("searchEmpty");
+    box.appendChild(p);
+    return;
+  }
+  for (const r of results) {
+    const b = document.createElement("button");
+    b.className = "search-result";
+    const line = document.createElement("span");
+    line.className = "result-line";
+    line.textContent = r.text;
+    const where = document.createElement("small");
+    where.className = "result-loc";
+    where.textContent = locationLabel(r.loc);
+    b.appendChild(line);
+    b.appendChild(where);
+    b.onclick = () => { closeSearch(); jumpToLocation(r.loc, r.beatId); };
+    box.appendChild(b);
+  }
+}
+
+function openSearch() {
+  const input = $("#global-search-input");
+  if (input) {
+    input.value = "";
+    input.placeholder = ui("searchPh");
+  }
+  renderSearchResults([]);
+  $("#search")?.classList.remove("hidden");
+  try { input?.focus?.(); } catch {}
+}
+function closeSearch() { $("#search")?.classList.add("hidden"); }
 function jumpToBeat(id) {
   if (!player) return;
   const at = player.chain.indexOf(id);
@@ -1468,6 +1582,10 @@ const UI = {
   importSave:  { zh: "匯入存檔", en: "Import save", jp: "セーブを読み込む" },
   exportAll:   { zh: "匯出全部資料", en: "Export all data", jp: "全データを書き出す" },
   importAll:   { zh: "匯入全部資料", en: "Import all data", jp: "全データを読み込む" },
+  search:      { zh: "搜尋", en: "Search", jp: "検索" },
+  searchTitle: { zh: "全文搜尋", en: "Search all dialogue", jp: "全文検索" },
+  searchPh:    { zh: "搜尋每一句台詞…", en: "Search every line…", jp: "すべての台詞を検索…" },
+  searchEmpty: { zh: "輸入至少 2 個字開始搜尋", en: "Type at least 2 characters", jp: "2 文字以上入力してください" },
   deleteSave:  { zh: "刪除此欄位", en: "Delete slot", jp: "スロットを削除" },
   slotEmpty:   { zh: "(空)", en: "(empty)", jp: "（空）" },
   exported:    { zh: "已匯出存檔", en: "Save exported", jp: "セーブを書き出しました" },
@@ -1703,6 +1821,15 @@ $("#btn-back").onclick = () => {
 };
 $("[data-back]").onclick = () => { show("view-library"); renderLibrary(); };
 $("[data-close-backlog]").onclick = () => $("#backlog").classList.add("hidden");
+$("#btn-search").onclick = openSearch;
+$("[data-close-search]").onclick = closeSearch;
+const globalSearchInput = $("#global-search-input");
+if (globalSearchInput) {
+  globalSearchInput.oninput = (e) => renderSearchResults(globalSearch(e.target?.value));
+  globalSearchInput.onkeydown = (e) => {
+    if (e.key === "Enter") $("#search-results")?.children?.[0]?.click?.();
+  };
+}
 $("[data-close-menu]").onclick = () => $("#menu").classList.add("hidden");
 $("#speed-select").onchange = (e) => {
   if (!player) return;
@@ -1837,6 +1964,7 @@ window.__re0story = {
   applySettings, openGallery, renderBacklog, openBacklog,
   nextSectionId, nextExtraId, nextChapterFirstSection,
   openStories, renderStories, updateSlotUI, saveGame, loadGame, deleteSlot,
+  openSearch, globalSearch, jumpToLocation, locationLabel,
   jumpToBeat, replayVoice, autoDelay,
   buildBackup, applyBackup, exportBackup, importBackupFile,
   get slot() { return currentSlot; },

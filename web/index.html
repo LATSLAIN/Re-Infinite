@@ -30,6 +30,7 @@
     <header class="topbar">
       <h1>Re:Zero <span>INFINITY</span> — Story Viewer</h1>
       <div class="topbar-right">
+        <button id="btn-search" class="topbar-btn" data-i18n="search">Search</button>
         <button id="btn-stories" class="topbar-btn" data-i18n="sideStories">Side Stories</button>
         <button id="btn-gallery" class="topbar-btn" data-i18n="gallery">Gallery</button>
         <button id="btn-help" class="topbar-btn" aria-label="Help" title="?">?</button>
@@ -158,6 +159,14 @@
     </div>
   </div>
 
+  <div id="search" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="panel search-panel">
+      <header><h2 data-i18n="searchTitle">Search</h2><button data-close-search>✕</button></header>
+      <input id="global-search-input" class="backlog-search" type="search" placeholder="Search every line…">
+      <div id="search-results" class="search-results"></div>
+    </div>
+  </div>
+
   <div id="menu" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="panel">
       <header><h2 data-i18n="menu">Menu</h2><button data-close-menu>✕</button></header>
@@ -248,6 +257,6 @@
   <audio id="music-audio" loop preload="auto"></audio>
 
 </div>
-<script type="module" src="/js/app.js?v=14"></script>
+<script type="module" src="/js/app.js?v=15"></script>
 </body>
 </html>
