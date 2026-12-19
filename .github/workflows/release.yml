@@ -20,11 +20,14 @@ jobs:
             asset: re-infinite-linux-x64
           - os: windows-latest
             asset: re-infinite-windows-x64.exe
-          # macOS temporarily disabled: GitHub-hosted macOS runners are queue-starved
-          # (jobs cancelled after 15 min). Re-enable with macos-15 / macos-15-intel later.
-          # - os: macos-15
-          #   asset: re-infinite-macos-arm64
+          # macOS runners are often queue-starved; continue-on-error keeps a
+          # slow/cancelled mac job from ever blocking the release job (the
+          # asset is simply absent then — users fall back to the Python zip).
+          - os: macos-15
+            asset: re-infinite-macos-arm64
+            optional: true
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.optional == true }}
     steps:
       - uses: actions/checkout@v4
 
@@ -63,7 +66,9 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    # !cancelled(): a failed/absent optional build (macOS) must not block
+    # attaching whatever artifacts did build.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -131,9 +136,10 @@ jobs:
           |---|---|---|
           | Windows x64 | `re-infinite-windows-x64.exe` | double-click, or run from a terminal |
           | Linux x64 | `re-infinite-linux-x64` | `chmod +x re-infinite-linux-x64` then run |
+          | macOS (Apple Silicon) | `re-infinite-macos-arm64` | `chmod +x` then run (may be absent if runners were busy — use the zip) |
           | Any (Python 3.10+) | `re-infinite-<tag>.zip` | extract, `pip install -r requirements.txt`, `python3 play.py game.apk` |
 
-          macOS: use the Python zip for now (`python3 play.py game.apk`) — a standalone macOS build is planned.
+          On Intel macOS, use the Python zip (`python3 play.py game.apk`).
 
           The standalone executables are self-contained: Python and the extractor are
           bundled. They read your `.apk` / `.xapk` / `.obb` / extracted game folder,
