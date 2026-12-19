@@ -74,6 +74,86 @@ class TestSource(unittest.TestCase):
             s.close()
 
 
+class TestBuildVerify(unittest.TestCase):
+    def test_sha256_file(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "f.bin"
+            p.write_bytes(b"hello infinity")
+            self.assertEqual(play.sha256_file(p),
+                             hashlib.sha256(b"hello infinity").hexdigest())
+
+    def test_verify_known_unknown_and_renamed(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as d:
+            known = Path(d) / "game.apk"
+            known.write_bytes(b"real-game-bytes")
+            digest = hashlib.sha256(b"real-game-bytes").hexdigest()
+            table = {digest: {"client": "CN", "version": "9.9", "file": "game.apk",
+                              "story": "full", "audio": True}}
+            info = play.verify_build(known, table=table)
+            self.assertEqual(info["client"], "CN")
+            self.assertEqual(info["sha256"], digest)
+            # unknown build -> None (best-effort, never blocked)
+            other = Path(d) / "other.apk"
+            other.write_bytes(b"different-bytes")
+            self.assertIsNone(play.verify_build(other, table=table))
+            # right name, wrong bytes (corrupted download) -> still None
+            fake = Path(d) / "fake" / "game.apk"
+            fake.parent.mkdir()
+            fake.write_bytes(b"tampered")
+            self.assertIsNone(play.verify_build(fake, table=table))
+
+    def test_known_builds_table_shape(self):
+        table = json.loads((REPO / "data" / "known_builds.json").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(table), 6)
+        for digest, rec in table.items():
+            self.assertRegex(digest, r"^[0-9a-f]{64}$")
+            self.assertIn(rec["story"], ("full", "partial", "visuals only", "none"))
+            self.assertIn("client", rec)
+            self.assertIn("version", rec)
+            self.assertIn("file", rec)
+            self.assertIsInstance(rec["audio"], bool)
+            if rec["story"] == "none":
+                self.assertTrue(rec.get("note"), f"{digest} needs a note")
+        # the reference build must stay full+audio, and exactly one KR set
+        cn = [r for r in table.values() if r["client"] == "CN"]
+        self.assertTrue(cn and cn[0]["story"] == "full" and cn[0]["audio"] is True)
+        kr = [r for r in table.values() if r["client"] == "KR"]
+        self.assertTrue(kr and all(r["story"] == "none" for r in kr))
+
+    def test_audio_bundle_count(self):
+        with tempfile.TemporaryDirectory() as d:
+            both = make_zip(Path(d) / "a.apk", {WANTED: b"x", WANTED2: b"y"})
+            visuals = make_zip(Path(d) / "b.apk", {WANTED: b"x", UNWANTED: b"z"})
+            s1, s2 = play.Source(both), play.Source(visuals)
+            try:
+                self.assertEqual(play.audio_bundle_count([s1]), 1)
+                self.assertEqual(play.audio_bundle_count([s2]), 0)
+            finally:
+                s1.close()
+                s2.close()
+
+    def test_main_blocks_story_none_build(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "config.obb"
+            p.write_bytes(b"config-only")
+            digest = play.sha256_file(p)
+            table_path = Path(d) / "known_builds.json"
+            table_path.write_text(json.dumps(
+                {digest: {"client": "KR", "version": "9.9", "file": "config.obb",
+                          "story": "none", "audio": False,
+                          "note": "no story media here"}}), encoding="utf-8")
+            orig_table, orig_assets = play.KNOWN_BUILDS, play.ASSETS
+            try:
+                play.KNOWN_BUILDS = table_path
+                rc = play.main([str(p), "--extract-only", "--no-open",
+                                "--assets-dir", str(Path(d) / "assets")])
+            finally:
+                play.KNOWN_BUILDS, play.ASSETS = orig_table, orig_assets
+            self.assertEqual(rc, 1)
+
+
 class TestSite(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

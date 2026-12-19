@@ -58,6 +58,23 @@ arguments and it starts the viewer immediately.
 Build locally with `pip install pyinstaller && python tools/build_binary.py`
 (output in `dist/`).
 
+## Supported game builds
+
+The launcher reads `.apk` / `.xapk` / `.obb` files or an extracted game
+folder. Known builds are sha256-verified locally before extraction (files
+never leave your machine); anything unrecognized proceeds best-effort instead
+of being blocked, so future game versions keep working:
+
+| Client | File | Story | Voice/BGM |
+|---|---|---|---|
+| CN 2.1.8 (reference) | `CN_com.skymoons.re0.MC_2.1.8.apk` | full | yes |
+| JP 1.1.2 | `…INFINITY_1.1.2_APKPure.xapk` | partial — older build | yes |
+| TW 2.2.0 | `TW_com.skymoons.re0.tw_2.2.0.xapk` | full visuals | no — this XAPK ships no audio bundles |
+| KR / bilibili | `main.12.*.obb` | none — config-only OBB, refused with a hint to use the game APK | — |
+
+The hash table lives in `data/known_builds.json`; media the current build
+doesn't contain falls back to placeholders in the viewer (never a crash).
+
 ## Features
 
 - **Story playback** — dialogue, portraits, backgrounds, voice, BGM, SFX, scene

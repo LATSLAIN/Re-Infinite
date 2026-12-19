@@ -1,0 +1,49 @@
+{
+ "548fe02fee03f3e226acf7713425fa943056b7e9a1b35d00d42821a3fedc2f2c": {
+  "client": "CN",
+  "version": "2.1.8",
+  "file": "CN_com.skymoons.re0.MC_2.1.8.apk",
+  "story": "full",
+  "audio": true
+ },
+ "a4d69bfbc04dd8aa3f03c88dc728d5a7fb5d25e3f15d8a255234df3342af1ef5": {
+  "client": "TW",
+  "version": "2.2.0",
+  "file": "TW_com.skymoons.re0.tw_2.2.0.xapk",
+  "story": "visuals only",
+  "audio": false,
+  "note": "this XAPK ships no audio bundles at all — story plays without voice/BGM"
+ },
+ "55bafcdcec143dc401a6d8d0828f573c216da59bb05d04359c0b85ad5c254936": {
+  "client": "JP",
+  "version": "1.1.2",
+  "file": "Re_ゼロから始める異世界生活+INFINITY_1.1.2_APKPure.xapk",
+  "story": "partial",
+  "audio": true,
+  "note": "older build — story content added after JP 1.1.2 is absent (best-effort)"
+ },
+ "be9bd1ace6cf787d8312f6c1f9bb505e4fefeb748e8e181d303a0d834d074fcc": {
+  "client": "KR",
+  "version": "2.17.0",
+  "file": "main.12.com.komoegame.rezerokr.obb",
+  "story": "none",
+  "audio": false,
+  "note": "bilibili config OBB — holds only code/config, no story media. Point the tool at the game .apk instead."
+ },
+ "4f9962b71ec1eb0f3414918eb058f62a610eca0e2303df3ca0c0faeb5115483e": {
+  "client": "KR",
+  "version": "2.17.0",
+  "file": "main.12.with_movies.obb",
+  "story": "none",
+  "audio": false,
+  "note": "bilibili config OBB — holds only code/config, no story media. Point the tool at the game .apk instead."
+ },
+ "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85": {
+  "client": "KR",
+  "version": "2.17.0",
+  "file": "patch.12.com.komoegame.rezerokr.obb",
+  "story": "none",
+  "audio": false,
+  "note": "bilibili patch OBB (empty) — no story media. Point the tool at the game .apk instead."
+ }
+}

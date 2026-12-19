@@ -214,6 +214,57 @@ class Source:
         self._keep_open.clear()
 
 
+# ---------------------------------------------------------- build verification
+
+KNOWN_BUILDS = DATA / "known_builds.json"
+
+
+def sha256_file(path: Path, chunk: int = 1 << 20) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(chunk), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def verify_build(path: Path, table: dict | None = None) -> dict | None:
+    """Identify a game file by sha256 against data/known_builds.json.
+
+    Returns the known-build record ("sha256" added) or None when the build
+    isn't listed. Unknown builds are never blocked — they extract best-effort;
+    only files that provably contain no story assets make the caller refuse.
+    """
+    if table is None:
+        try:
+            table = json.loads(KNOWN_BUILDS.read_text(encoding="utf-8"))
+        except Exception:
+            table = {}
+    digest = sha256_file(path)
+    info = table.get(digest)
+    if info:
+        info = dict(info, sha256=digest)
+        print(f"  verified build: {info.get('client', '?')} {info.get('version', '?')} "
+              f"(sha256 match) — story: {info.get('story', '?')}")
+        if info.get("note"):
+            print(f"  note: {info['note']}")
+        return info
+    named = next((r for r in table.values() if r.get("file") == path.name), None)
+    if named:
+        print(f"  WARNING: named like {named.get('client')} {named.get('version')} "
+              f"but sha256 differs — corrupted download or modified build; "
+              f"extracting best-effort")
+    else:
+        print(f"  unrecognized build (sha256 {digest[:16]}…) — extracting best-effort")
+    return None
+
+
+def audio_bundle_count(sources: list[Source]) -> int:
+    """How many story-relevant audio bundles (sounds-*) the sources carry."""
+    return sum(1 for s in sources for b in s.bundles
+               if b.name.rsplit("/", 1)[-1].lower().startswith("sounds-"))
+
+
 # ---------------------------------------------------------------- extraction
 
 MISSING_CACHE = "missing.json"     # names scanned for and absent from this game build
@@ -277,6 +328,13 @@ def extract(sources: list[Source], force: bool = False) -> dict:
         else:
             print("Assets already extracted — nothing to do.")
         return {"extracted": 0, "missing": {k: len(cached.get(k, ())) for k in KINDS}}
+
+    # Capability report: builds like TW 2.2.0 ship no audio bundles at all.
+    audio_needed = sum(1 for k in AUDIO_KINDS for n in remaining[k]
+                       if not asset_path(k, n).exists())
+    if audio_needed and not audio_bundle_count(sources):
+        print(f"Note: this build ships no audio bundles — {audio_needed} voice/BGM/sound "
+              "files can't be extracted from it (story will play silent for those).")
 
     # name -> kind lookup (names don't collide across kinds)
     sprite_map = {n: k for k in SPRITE_KINDS for n in remaining[k]}
@@ -540,12 +598,18 @@ def main(argv=None) -> int:
         return 1
 
     print(f"Reading game files: {path}")
+    if path.is_file():
+        info = verify_build(path)
+        if info is not None and info.get("story") == "none":
+            print("Nothing to extract from this file.")
+            return 1
     sources = [Source(path)]
     print(f"Found {describe(sources)}")
 
     if not any(s.bundles for s in sources):
         print("No Re:Zero INFINITY story bundles found in that path.")
         print("Expected entries like assets/Assets/ui-icon-plot_bust-*.bundle or sounds-*.bundle.")
+        print("Note: Korean/bilibili .obb files hold only code+config — use the game .apk instead.")
         return 1
 
     try:
